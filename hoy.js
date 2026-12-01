@@ -120,12 +120,15 @@ export function viewHoy() {
     const g = h.goal, v = g ? progressOf(h, key) : 0;
     // Count: each tap adds one. Minutes: opens a sheet to add them by hand or with the focus timer.
     const act = !g ? 'toggle' : g.kind === 'count' ? 'plus' : 'habit-time';
-    return `<li style="--r:${i}"${g ? ` class="counted"` : ''}><button class="habit panel${on ? ' on' : ''}" data-act="${act}" data-h="${h.id}" data-d="${key}"${g ? ` aria-label="${esc(h.name)}: ${goalText(h, key)}${g.kind === 'count' ? '. Toca para sumar uno' : ''}"` : ` aria-pressed="${on}"`}>
-      <span class="check" aria-hidden="true">${g && !on ? `<b class="count">${v}</b>` : ''}</span>
+    // Only the circle marks the habit; the card itself is not a button, so a stray tap changes nothing.
+    const count = g?.kind === 'count';
+    return `<li style="--r:${i}"><div class="habit panel${on ? ' on' : ''}" data-h="${h.id}" data-d="${key}">
+      <button class="check" data-act="${act}" data-h="${h.id}" data-d="${key}"${g ? ` aria-label="${esc(h.name)}: ${goalText(h, key)}${count ? '. Sumar uno' : ''}"` : ` aria-pressed="${on}" aria-label="${esc(h.name)}"`}>${g && !on ? `<b class="count" aria-hidden="true">${v}</b>` : ''}</button>
       <span class="hname">${esc(h.name)}</span>
       <span class="hmeta">${g ? `${goalText(h, key)}. ` : ''}${weekly ? `Semana ${weekCount(h, now)}/${h.freq.times}. Racha ${cur} sem., mejor ${best}` : `Racha ${unit(h, cur)}, mejor ${best}`}</span>
-      <i class="sw dot t${h.tone}" aria-hidden="true"></i>
-    </button>${g?.kind === 'count' && v ? `<button class="minus" data-act="step" data-h="${h.id}" data-d="${key}" data-v="-1" aria-label="Quitar uno a ${esc(h.name)}">−</button>` : ''}</li>`;
+      ${count ? `<span class="pm"><button data-act="plus" data-h="${h.id}" data-d="${key}" aria-label="Sumar uno a ${esc(h.name)}">+</button><button data-act="step" data-h="${h.id}" data-d="${key}" data-v="-1" aria-label="Quitar uno a ${esc(h.name)}"${v ? '' : ' disabled'}>−</button></span>`
+        : `<i class="sw dot t${h.tone}" aria-hidden="true"></i>`}
+    </div></li>`;
   };
   return top + backupNote(now) + fold('habits', 'Hábitos', `${doneToday} de ${due.length} hechos`, secActions('habits'), `
     <ul class="habits">${due.map(item).join('')}</ul>
