@@ -28,14 +28,18 @@ function moveHabit(id, to) {
   return true;
 }
 
+// Any <ul data-sort="name"> of .sortable rows (data-k = id) can be reordered; sorters[name](id, to) saves it.
+export const sorters = { habits: moveHabit };
+const sortMove = (li, to) => sorters[li.parentElement.dataset.sort]?.(li.dataset.k, to);
+
 document.addEventListener('keydown', e => {
   const g = e.target.closest?.('.grip');
   if (!g || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
   e.preventDefault();
-  const id = g.dataset.h;
-  if (moveHabit(id, state.habits.findIndex(h => h.id === id) + (e.key === 'ArrowUp' ? -1 : 1))) {
+  const li = g.closest('.sortable'), id = li.dataset.k;
+  if (sortMove(li, [...li.parentElement.children].indexOf(li) + (e.key === 'ArrowUp' ? -1 : 1))) {
     render();
-    document.querySelector(`.grip[data-h="${id}"]`)?.focus();
+    document.querySelector(`.sortable[data-k="${id}"] .grip`)?.focus();
   }
 });
 
@@ -69,8 +73,8 @@ const drop = e => {
   const { li, to } = drag;
   drag = null;
   // Measure where the rows are drawn now, then let glide settle them into the new order.
-  glide('.sortable', 'h', () => {
-    if (e.type === 'pointercancel' || !moveHabit(li.dataset.h, to)) li.parentElement.querySelectorAll('.sortable').forEach(r => { r.style.transform = ''; r.classList.remove('lifted'); });
+  glide('.sortable', 'k', () => {
+    if (e.type === 'pointercancel' || !sortMove(li, to)) li.parentElement.querySelectorAll('.sortable').forEach(r => { r.style.transform = ''; r.classList.remove('lifted'); });
     else render();
   });
 };
@@ -107,12 +111,12 @@ export function viewHoy() {
   const due = pendingFirst(state.habits.filter(h => dueOn(h, now)));
   const rest = pendingFirst(state.habits.filter(h => !dueOn(h, now)));
   const doneToday = due.filter(h => setOf(h).has(key)).length;
-  const editItem = h => `<li class="sortable" data-h="${h.id}">
-    <button class="grip" data-h="${h.id}" aria-label="Mover ${esc(h.name)}. Flechas arriba y abajo para cambiar su lugar"></button>
+  const editItem = h => `<li class="sortable" data-k="${h.id}">
+    <button class="grip" aria-label="Mover ${esc(h.name)}. Flechas arriba y abajo para cambiar su lugar"></button>
     <button class="habit panel editing" data-act="edit" data-h="${h.id}">
       <i class="sw t${h.tone}"></i><span class="hname">${esc(h.name)}</span><span class="hmeta">${freqLabel(h.freq)}</span><span class="link">Editar</span></button></li>`;
   if (editMode === 'habits') return top + backupNote(now) + fold('habits', 'Hábitos', 'Arrastra para ordenar', secActions('habits'), `
-    <ul class="habits sortlist">${state.habits.map(editItem).join('')}</ul>`) + checkIn(key) + metricsSec + bottom;
+    <ul class="habits sortlist" data-sort="habits">${state.habits.map(editItem).join('')}</ul>`) + checkIn(key) + metricsSec + bottom;
   const item = (h, i) => {
     const on = setOf(h).has(key);
     const { cur, best } = info(h);

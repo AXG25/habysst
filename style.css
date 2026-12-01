@@ -782,6 +782,11 @@ dialog form { padding-top: 16px; }
 .pop.done .box::after { animation: draw 200ms var(--ease-out) both; }
 .pop .box { animation: press 240ms var(--ease-out); }
 @keyframes added { from { opacity: 0; transform: translateY(-8px); } }
+/* List edit mode: grip, the item's text as a field, delete */
+.items li.editing { gap: 6px; padding: 4px 0; }
+.items li.editing:not(.sortable) { padding-left: 50px; }
+.itemtext { flex: 1; min-width: 0; font: inherit; padding: 10px 8px; border: 1.5px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); }
+.itemtext:focus { border-color: var(--ink); }
 .items li.added { animation: added 260ms var(--ease-out) both; }
 .del { position: relative; width: 44px; height: 44px; flex: none; color: var(--hanko); }
 .del::before, .del::after { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 2.5px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
@@ -850,17 +855,16 @@ button.motto { padding: 4px 0; text-decoration: underline dotted 1px; text-under
 .freq:has(input[value="time"]:checked) .when-time { display: grid; }
 .check .count { font-size: 0.85rem; line-height: 1; }
 /* Count habits: + over − on the right, in place of the pattern dot */
-.pm { grid-column: 3; grid-row: 1 / 3; display: grid; gap: 4px; }
+.pm { grid-column: 3; grid-row: 1 / 3; display: grid; }
+/* Bare glyphs, no rings: the stepper stays as tall as two text lines */
 .pm button {
-  width: 36px; height: 36px; position: relative;
-  border: 2.5px solid var(--ink); border-radius: 50%;
-  background: var(--paper); color: var(--ink);
-  font-weight: 700; font-size: 1.2rem; line-height: 1;
+  width: 36px; height: 22px; position: relative;
+  color: var(--ink); font: 700 1.5rem/1 var(--body, inherit);
   transition: transform 160ms var(--ease-out);
 }
-.pm button::after { content: ''; position: absolute; inset: -4px; } /* 44px touch target */
-.pm button:active { transform: scale(0.92); }
-.pm button:disabled { opacity: 0.3; }
+.pm button::after { content: ''; position: absolute; inset: -6px -4px; } /* ~44×34 touch area, + and − meet in the middle */
+.pm button:active { transform: scale(0.85); }
+.pm button:disabled { opacity: 0.25; }
 .habit.stepper { grid-template-columns: 30px 1fr auto; }
 .steps { display: flex; align-items: center; gap: 8px; }
 .steps b { min-width: 4.5em; text-align: center; font-size: 0.9rem; }

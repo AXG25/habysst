@@ -6,6 +6,7 @@ import { glide, go } from './motion.js';
 import { calMode } from './progreso.js';
 import { when } from './ajustes.js';
 import { render } from './app.js';
+import { sorters } from './hoy.js';
 
 export const u = g => (g.unit ? ` ${esc(g.unit)}` : '');
 
@@ -256,24 +257,49 @@ export function viewListas() {
         <div class="chips wrap">${['Supermercado', 'Antes de morir', 'Libros por leer'].map(n => `<button class="chip" data-act="list-new" data-n="${n}">${n}</button>`).join('')}</div>`) +
       `<button class="btn wide" data-act="list-new">Crear lista</button>`;
   }
+  sorters.items = moveItem; // registered at draw time: hoy.js and this module import each other
   const pending = l.items.filter(i => !i.done);
   const done = l.items.filter(i => i.done).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''));
-  const row = i => `<li><button class="item${i.done ? ' done' : ''}" data-act="item" data-i="${i.id}" aria-pressed="${i.done}">
-      <span class="box" aria-hidden="true"></span><span class="txt">${esc(i.text)}</span>${i.done && i.doneAt ? `<small>${fmtDate(i.doneAt)}</small>` : ''}</button>
-      ${listEdit ? `<button class="del" data-act="item-del" data-i="${i.id}" aria-label="Borrar ${esc(i.text)}"></button>` : ''}</li>`;
+  // Edit mode: drag the grip to reorder (pending items), rename in place, or delete.
+  const editRow = i => `<li class="${i.done ? '' : 'sortable '}editing" data-k="${i.id}">
+      ${i.done ? '' : `<button class="grip" aria-label="Mover ${esc(i.text)}. Flechas arriba y abajo para cambiar su lugar"></button>`}
+      <input class="itemtext" data-i="${i.id}" value="${esc(i.text)}" maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="Texto de ${esc(i.text)}">
+      <button class="del" data-act="item-del" data-i="${i.id}" aria-label="Borrar ${esc(i.text)}"></button></li>`;
+  const row = i => listEdit ? editRow(i) : `<li><button class="item${i.done ? ' done' : ''}" data-act="item" data-i="${i.id}" aria-pressed="${i.done}">
+      <span class="box" aria-hidden="true"></span><span class="txt">${esc(i.text)}</span>${i.done && i.doneAt ? `<small>${fmtDate(i.doneAt)}</small>` : ''}</button></li>`;
   return `<header class="hero"><button class="nav" data-act="list-back" aria-label="Volver a las listas">‹</button>
       <div><h1>${esc(l.name)}</h1><p>${l.items.length ? `${done.length} de ${l.items.length} hechas` : 'Vacía'}</p></div></header>
     <form id="additem" class="additem"><input id="newitem" maxlength="200" placeholder="Añadir a la lista" autocomplete="off" enterkeyhint="done" aria-label="Nuevo elemento">
       <button class="btn">Añadir</button></form>
-    ${pending.length ? `<ul class="items">${pending.map(row).join('')}</ul>` : l.items.length ? '<p class="muted">Todo hecho.</p>' : ''}
+    ${pending.length ? `<ul class="items" data-sort="items">${pending.map(row).join('')}</ul>` : l.items.length ? '<p class="muted">Todo hecho.</p>' : ''}
     ${done.length ? `<h2 class="sub-sm" data-i="done-h">Hechas (${done.length})</h2><ul class="items">${done.map(row).join('')}</ul>` : ''}
     <div class="row list-tools">
-      ${l.items.length ? `<button class="link" data-act="list-edit">${listEdit ? 'Listo' : 'Borrar elementos'}</button>` : ''}
+      ${l.items.length ? `<button class="link" data-act="list-edit">${listEdit ? 'Listo' : 'Editar elementos'}</button>` : ''}
       ${done.length ? `<button class="link" data-act="list-clear">Quitar las hechas</button>` : ''}
       <button class="link" data-act="list-rename">Renombrar o borrar lista</button>
     </div>`;
 }
 
+
+// Reorder the open list's pending items (done ones stay listed apart, newest first).
+function moveItem(id, to) {
+  const l = state.lists.find(x => x.id === openList), pending = l.items.filter(i => !i.done);
+  const from = pending.findIndex(i => i.id === id);
+  if (from < 0 || to < 0 || to >= pending.length || to === from) return false;
+  pending.splice(to, 0, ...pending.splice(from, 1));
+  l.items = [...pending, ...l.items.filter(i => i.done)];
+  save(state);
+  return true;
+}
+
+// Renaming an item saves when the field is left or Enter is pressed; an emptied field keeps the old text.
+document.addEventListener('change', e => {
+  if (!e.target.matches?.('.itemtext')) return;
+  const item = state.lists.find(x => x.id === openList)?.items.find(i => i.id === e.target.dataset.i), text = e.target.value.trim();
+  if (!item) return;
+  if (text) { item.text = text.slice(0, 200); save(state); } else e.target.value = item.text;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.itemtext')) { e.preventDefault(); e.target.blur(); } });
 
 export function createList(name) {
   const id = crypto.randomUUID();
