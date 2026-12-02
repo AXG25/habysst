@@ -21,7 +21,14 @@ export function blocker() {
 
 // a: the notification's button. «Hecho» for done-or-not habits, «+1» for counts, none for minutes.
 const button = h => (!h.goal ? 'done' : h.goal.kind === 'count' ? 'plus' : '');
-const items = habits => habits.flatMap(h => (h.reminders ?? []).map(r => ({ t: r.t, d: r.d, title: h.name, msg: r.msg ?? '', id: h.id, a: button(h) })));
+// The running focus timer becomes a one-off at its end, so the phone is told even with the app closed.
+const timerItem = (t, habits) => {
+  if (!t?.target || t.phase === 'ready') return [];
+  const h = habits.find(x => x.id === t.habit);
+  const msg = t.phase === 'work' ? 'Pomodoro terminado. Toca descansar.' : t.phase === 'break' ? 'Descanso terminado.' : h ? `${h.name}: ${t.target} min` : `Sesión de ${t.target} min`;
+  return [{ at: Date.parse(t.start) + t.target * 6e4, title: 'Tiempo cumplido', msg: msg.slice(0, 80), id: 'timer' }];
+};
+const items = (habits, timer) => [...habits.flatMap(h => (h.reminders ?? []).map(r => ({ t: r.t, d: r.d, title: h.name, msg: r.msg ?? '', id: h.id, a: button(h) }))), ...timerItem(timer, habits)];
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 async function post(sub, list, test = false) {
@@ -30,14 +37,14 @@ async function post(sub, list, test = false) {
 }
 
 // Must run inside a tap (iPhone only asks for permission then). Returns an error message or ''.
-export async function enable(habits) {
+export async function enable(habits, timer = null) {
   const why = blocker();
   if (why) return why;
   if ((await Notification.requestPermission()) !== 'granted') return 'Sin permiso no podemos avisarte. Puedes darlo más tarde al guardar un recordatorio.';
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: VAPID_PUBLIC }));
-    const list = items(habits);
+    const list = items(habits, timer);
     await post(sub.toJSON(), list, true);
     remember(sub, list);
     return '';
@@ -52,9 +59,9 @@ const remember = (sub, list) => { try { localStorage.setItem(LAST, key(sub, list
 
 // Called after every render: sends the reminders only when they (or the time zone) changed.
 let running = null;
-export function sync(habits) {
+export function sync(habits, timer = null) {
   if (blocker() || Notification.permission !== 'granted') return;
-  const list = items(habits);
+  const list = items(habits, timer);
   running = (running ?? Promise.resolve()).then(async () => {
     const reg = await navigator.serviceWorker.ready;
     // A browser can drop a subscription; permission is already granted, so it is renewed without asking.

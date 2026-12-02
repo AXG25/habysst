@@ -124,9 +124,9 @@ export function viewHoy() {
     const g = h.goal, v = g ? progressOf(h, key) : 0;
     // Count: each tap adds one. Minutes: opens a sheet to add them by hand or with the focus timer.
     const act = !g ? 'toggle' : g.kind === 'count' ? 'plus' : 'habit-time';
-    // Only the circle marks the habit; the card itself is not a button, so a stray tap changes nothing.
+    // Only the circle marks the habit, so a stray tap changes nothing; a minutes habit opens its sheet from anywhere on the card.
     const count = g?.kind === 'count';
-    return `<li style="--r:${i}"><div class="habit panel${on ? ' on' : ''}" data-h="${h.id}" data-d="${key}">
+    return `<li style="--r:${i}"><div class="habit panel${on ? ' on' : ''}${g?.kind === 'time' ? ' opens' : ''}" data-h="${h.id}" data-d="${key}"${g?.kind === 'time' ? ' data-act="habit-time"' : ''}>
       <button class="check" data-act="${act}" data-h="${h.id}" data-d="${key}"${g ? ` aria-label="${esc(h.name)}: ${goalText(h, key)}${count ? '. Sumar uno' : ''}"` : ` aria-pressed="${on}" aria-label="${esc(h.name)}"`}>${g && !on ? `<b class="count" aria-hidden="true">${v}</b>` : ''}</button>
       <span class="hname">${esc(h.name)}</span>
       <span class="hmeta">${g ? `${goalText(h, key)}. ` : ''}${weekly ? `Semana ${weekCount(h, now)}/${h.freq.times}. Racha ${cur} sem., mejor ${best}` : `Racha ${unit(h, cur)}, mejor ${best}`}</span>

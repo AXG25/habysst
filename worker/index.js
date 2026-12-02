@@ -42,8 +42,10 @@ export function due(items, tz, from, to) {
   const now = minuteOfWeek(to, tz);
   const out = new Map();
   for (const it of items) {
-    const [h, m] = it.t.split(':').map(Number);
     const k = it.id || it.title;
+    // A one-off (the focus timer's end): due once, in the first run at or after its minute, still within WINDOW.
+    if (it.at) { if (!out.has(k) && it.at <= to && it.at > from && to - it.at < WINDOW * 6e4) out.set(k, { id: it.id || '', n: it.title, m: it.msg || '', a: '' }); continue; }
+    const [h, m] = it.t.split(':').map(Number);
     if (!out.has(k) && it.d.some(d => (now - (d * 1440 + h * 60 + m) + WEEK) % WEEK < span)) out.set(k, { id: it.id || '', n: it.title, m: it.msg || '', a: it.a ?? 'done' });
   }
   return [...out.values()];
@@ -107,7 +109,14 @@ export function parseSync(body) {
     const title = typeof it?.title === 'string' ? it.title.trim().slice(0, 60) : '';
     const msg = typeof it?.msg === 'string' ? it.msg.trim().slice(0, 80) : '';
     const id = typeof it?.id === 'string' && /^[\w-]{1,64}$/.test(it.id) ? it.id : '';
-    if (!TIME.test(it?.t) || !d.length || !title) return null;
+    if (!title) return null;
+    // One-off: an exact time within the next day (the end of a focus timer).
+    if (it?.at !== undefined) {
+      if (!Number.isInteger(it.at) || it.at < Date.now() - 6e4 || it.at > Date.now() + 864e5) return null;
+      items.push({ at: it.at, title, msg, id });
+      continue;
+    }
+    if (!TIME.test(it?.t) || !d.length) return null;
     const a = ['done', 'plus', ''].includes(it?.a) ? it.a : 'done';
     items.push({ t: it.t, d, title, msg, id, a });
   }

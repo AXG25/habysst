@@ -878,3 +878,5 @@ button.motto { padding: 4px 0; text-decoration: underline dotted 1px; text-under
 }
 .steps button:disabled { opacity: 0.35; }
 #timef .habit.stepper { margin-bottom: 14px; }
+.habit.opens { cursor: pointer; }
+.habit.opens:active { transform: scale(0.98); }

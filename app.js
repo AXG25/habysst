@@ -29,7 +29,7 @@ const views = { hoy: viewHoy, rachas: () => (calMode === 'mes' ? viewMes() : cal
 export function render(enter = false) {
   resetCache();
   if (tab === 'habitos') queueMicrotask(fillDataStatus);
-  queueMicrotask(() => sync(state.habits)); // no-op unless the reminders changed
+  queueMicrotask(() => sync(state.habits, state.timer)); // no-op unless the reminders or the timer changed
   renderZen();
   $view.classList.toggle('enter', enter && !reduceMotion.matches);
   $view.innerHTML = views[tab]();

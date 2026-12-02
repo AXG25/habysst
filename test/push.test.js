@@ -62,3 +62,17 @@ test('parseSync accepts a real subscription and rejects other URLs and bad items
   assert.equal(parseSync({ ...ok, items: [{ t: '09:00', d: [], title: 'x' }] }), null);
   assert.deepEqual(parseSync({ ...ok, items: [] }).items, []); // no reminders left: the server forgets the phone
 });
+
+test('a one-off (the focus timer end) is sent once, in its minute, and only accepted within the next day', () => {
+  const end = Date.UTC(2026, 11, 2, 15, 30, 20), item = [{ at: end, title: 'Tiempo cumplido', msg: 'Leer: 20 min', id: 'timer' }];
+  const sent = [{ id: 'timer', n: 'Tiempo cumplido', m: 'Leer: 20 min', a: '' }];
+  assert.deepEqual(due(item, 'UTC', end - 60e3, end - 1), []); // not yet
+  assert.deepEqual(due(item, 'UTC', end - 40e3, end + 20e3), sent); // the cron run right after it
+  assert.deepEqual(due(item, 'UTC', end + 20e3, end + 80e3), []); // already sent
+  assert.deepEqual(due(item, 'UTC', end - 60e3, end + 20 * 60e3), []); // far too late: dropped
+  const sub = { endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') } };
+  const at = Date.now() + 25 * 60e3;
+  assert.deepEqual(parseSync({ sub, tz: 'UTC', items: [{ at, title: 'Tiempo cumplido', id: 'timer' }] }).items, [{ at, title: 'Tiempo cumplido', msg: '', id: 'timer' }]);
+  assert.equal(parseSync({ sub, tz: 'UTC', items: [{ at: Date.now() + 3 * 864e5, title: 'x' }] }), null);
+  assert.equal(parseSync({ sub, tz: 'UTC', items: [{ at: 'soon', title: 'x' }] }), null);
+});

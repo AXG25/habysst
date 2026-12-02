@@ -3,6 +3,10 @@ import { save } from './store.js';
 import { $sheet, dur, esc, plural, radio } from './ui.js';
 import { activeGoals, focusOn, progressOf, setProgress, state } from './core.js';
 import { render } from './app.js';
+import { blocker, enable } from './avisos.js';
+
+// Starting a timer is a tap: the moment the phone lets us ask once for notifications, so its end can be announced.
+const askToNotify = () => { if (typeof Notification !== 'undefined' && Notification.permission === 'default' && !blocker()) enable(state.habits, state.timer); };
 
 // ---- Focus sessions. The running timer lives in state, so it survives closing the app.
 export const pad = n => String(n).padStart(2, '0');
@@ -146,6 +150,7 @@ export function openFocusSetup() {
     buzzed = false;
     zenOpen = pomo;
     save(state);
+    askToNotify();
     $sheet.close();
     render();
   };
@@ -160,6 +165,7 @@ export function startHabitTimer(h) {
   state.timer = { start: new Date().toISOString(), target: left > 0 ? left : h.goal.n, goal: null, habit: h.id };
   buzzed = false;
   save(state);
+  askToNotify();
   render();
 }
 
