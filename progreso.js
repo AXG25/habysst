@@ -1,6 +1,6 @@
-import { ymd, addDays, parseYmd, weeksOfMonth, monthRow, sleepMins, mean, compareDays } from './logic.js';
+import { ymd, addDays, parseYmd, weeksOfMonth, monthRow, sleepMins, mean, compareDays, bestIn } from './logic.js';
 import { MONTHS, WD, cap, dur, esc, fmt1, header, longDate, plural, reduceMotion, shareTool, short } from './ui.js';
-import { bars, dueOn, entryOf, focusIn, focusOn, info, lastDays, legendItem, rate, setOf, setTab, state, valOf } from './core.js';
+import { bars, dueOn, entryOf, focusIn, focusOn, info, lastDays, legendItem, rate, setOf, setTab, state, unit, valOf } from './core.js';
 import { go } from './motion.js';
 import { emptyState } from './hoy.js';
 import { render } from './app.js';
@@ -30,7 +30,7 @@ export function viewMes() {
   const from = ymd(monthDays[0]), to = ymd(monthDays.at(-1));
   // One small month per habit, like the big calendar: day numbers, and this habit's dot under each day it was done. A day opens that day's sheet.
   const mini = (h, r) => {
-    const done = setOf(h), n = monthDays.filter(d => done.has(ymd(d))).length, pct = rate(h, from, to);
+    const done = setOf(h), best = bestIn(info(h).ps, from, to);
     return `<li class="minical panel" style="--r:${r}">
       <h2><i class="sw dot t${h.tone}" aria-hidden="true"></i><span>${esc(h.name)}</span></h2>
       <div class="mgrid">${WD.map(d => `<span class="mwd" aria-hidden="true">${d}</span>`).join('')}${weeks.flat().map(d => {
@@ -38,8 +38,7 @@ export function viewMes() {
         const k = ymd(d), on = done.has(k);
         return `<button class="mday${k === t ? ' today' : ''}" data-act="day" data-d="${k}"${k > t ? ' disabled' : ''} aria-label="${esc(h.name)}, ${d.getDate()} de ${MONTHS[m]}: ${on ? 'hecho' : 'sin hacer'}"><span>${d.getDate()}</span>${on ? `<i class="sw dot t${h.tone}"></i>` : ''}</button>`;
       }).join('')}</div>
-      <p><b>${plural(n, 'día', 'días')}</b>${pct === null ? '' : `<span>${pct}%</span>`}</p>
-      ${pct === null ? '' : `<span class="mbar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</li>`;
+      <p>Mejor racha: ${unit(h, best)}</p></li>`;
   };
   return head + `<ul class="minicals">${hs.map(mini).join('')}</ul>`;
 }
