@@ -547,8 +547,8 @@ dialog .metrics { margin: 8px 0 12px; }
 .chart td + td { text-align: right; font-variant-numeric: tabular-nums; }
 @keyframes stroke { from { stroke-dashoffset: 1; } }
 .enter .chart .ln { stroke-dasharray: 1; stroke-dashoffset: 0; animation: stroke 700ms var(--ease-in-out) both; }
-.chart .pt { fill: var(--muted); opacity: 0.55; }
-.chart .ln { stroke-width: 2.5; }
+.chart .pt { fill: var(--ink); } /* each day is a dot on the line */
+.chart .ln { stroke-width: 2; }
 .chart .cross, .chart .cdot { visibility: hidden; }
 .chart svg.on .cross, .chart svg.on .cdot { visibility: visible; }
 .chart figcaption small { display: block; font-weight: 400; color: var(--muted); font-size: 0.8rem; }

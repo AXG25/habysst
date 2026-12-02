@@ -82,24 +82,18 @@ export function lineChart(id, title, pts, { min, max, show }) {
   const n = pts.length;
   const x = i => PL + (n === 1 ? 0 : (i * (CW - PL - PR)) / (n - 1));
   const y = v => PT + (1 - (v - min) / (max - min)) * (CH - PT - PB);
-  // Daily values are noisy: dots show each day, the ink line is the 7-day mean (needs 3+ values in the window).
-  const avg = pts.map((_, i) => { const w = pts.slice(Math.max(0, i - 6), i + 1).map(p => p.v).filter(v => v !== null); return w.length >= 3 ? mean(w) : null; });
-  let d = '', pen = false;
-  avg.forEach((v, i) => {
-    if (v === null) { pen = false; return; }
-    d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
-    pen = true;
-  });
-  const lone = pts.map((p, i) => (p.v !== null ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${n > 40 ? 1.6 : 2.2}" class="pt"/>` : '')).join('');
+  // A line joins each day that has a value to the next one, so even a few scattered days read as a trend.
+  const d = pts.map((p, i) => (p.v === null ? '' : `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`)).filter(Boolean).map((xy, j) => `${j ? 'L' : 'M'}${xy}`).join('');
+  const lone = pts.map((p, i) => (p.v !== null ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${n > 40 ? 2.2 : 3}" class="pt"/>` : '')).join('');
   const ticks = [min, (min + max) / 2, max].map(v => `<line x1="${PL}" x2="${CW - PR}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${PL - 6}" y="${y(v) + 3.5}" class="ax" text-anchor="end">${show(v)}</text>`).join('');
-  charts.set(id, { pts, avg, x, y, show });
+  charts.set(id, { pts, x, y, show });
   const filled = pts.filter(p => p.v !== null);
   return `<figure class="chart" data-chart="${id}">
-    <figcaption>${title}<small>Puntos: cada día. Línea: media de 7 días.</small></figcaption>
+    <figcaption>${title}<small>Cada punto es un día con dato.</small></figcaption>
     <svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${title}. ${filled.length} días con dato, de ${short(pts[0].k)} a ${short(pts.at(-1).k)}.">
       ${ticks}
       <text x="${PL}" y="${CH - 4}" class="ax">${short(pts[0].k)}</text><text x="${CW - PR}" y="${CH - 4}" class="ax" text-anchor="end">${short(pts.at(-1).k)}</text>
-      ${lone}<path d="${d}" class="ln" pathLength="1"/>
+      <path d="${d}" class="ln" pathLength="1"/>${lone}
       <line class="cross" y1="${PT}" y2="${CH - PB}" x1="-10" x2="-10"/><circle class="cdot" r="4.5" cx="-10" cy="-10"/>
     </svg>
     <p class="tip" aria-live="polite">Toca o desliza sobre la gráfica para ver cada día.</p>
@@ -123,8 +117,9 @@ export function scrub(e) {
   cross.setAttribute('x2', cx);
   dot.setAttribute('cx', p.v === null ? -10 : cx);
   dot.setAttribute('cy', p.v === null ? -10 : c.y(p.v));
+  dot.style.visibility = p.v === null ? 'hidden' : ''; // a day without a value hides the marker instead of parking it at the edge
   svg.classList.add('on');
-  fig.querySelector('.tip').textContent = `${longDate(p.k)}: ${p.v === null ? 'sin dato' : c.show(p.v)}${c.avg[i] === null ? '' : `. Media de 7 días: ${c.show(c.avg[i])}`}`;
+  fig.querySelector('.tip').textContent = `${longDate(p.k)}: ${p.v === null ? 'sin dato' : c.show(p.v)}`;
 }
 
 document.addEventListener('pointerdown', scrub);
