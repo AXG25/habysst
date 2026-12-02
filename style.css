@@ -880,8 +880,9 @@ button.motto { padding: 4px 0; text-decoration: underline dotted 1px; text-under
 #timef .habit.stepper { margin-bottom: 14px; }
 .habit.opens { cursor: pointer; }
 .habit.opens:active { transform: scale(0.98); }
-.when-custom { display: none; margin-top: 10px; }
+#focusf .when-custom { display: none; margin-top: 10px; } /* id beats .nums.two, which would show the fields always */
 #focusf:has(input[value="custom"]:checked) .when-custom { display: grid; }
+#focusf > .row .btn { flex: 1; } /* Empezar and Cancelar share the width */
 
 /* Progreso › Mes: one small month per habit, two to a row */
 .minicals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

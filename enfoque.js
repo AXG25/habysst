@@ -143,6 +143,8 @@ export function openFocusSetup() {
       ${radio('goal', '', 'Ninguna en concreto', true)}${goals.map(g => radio('goal', g.id, esc(g.title))).join('')}</div></fieldset>` : ''}
     <div class="row"><button class="btn">Empezar</button><button type="button" class="btn ghost" data-act="close">Cancelar</button></div>
   </form>`;
+  // Typing a custom length picks "Personalizado" (in case the fields are reached another way, e.g. by keyboard).
+  $sheet.querySelector('#focusf .when-custom').addEventListener('focusin', () => { $sheet.querySelector('#focusf input[value="custom"]').checked = true; });
   $sheet.querySelector('#focusf').onsubmit = e => {
     e.preventDefault();
     const f = new FormData(e.target);
