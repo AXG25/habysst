@@ -880,3 +880,5 @@ button.motto { padding: 4px 0; text-decoration: underline dotted 1px; text-under
 #timef .habit.stepper { margin-bottom: 14px; }
 .habit.opens { cursor: pointer; }
 .habit.opens:active { transform: scale(0.98); }
+.when-custom { display: none; margin-top: 10px; }
+#focusf:has(input[value="custom"]:checked) .when-custom { display: grid; }

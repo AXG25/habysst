@@ -38,12 +38,12 @@ export const isPomo = t => t?.phase !== undefined;
 export function phaseLabel() {
   const t = state.timer;
   if (!isPomo(t)) return t.target ? 'Tiempo restante' : 'Tiempo en sesión';
-  return { work: `Pomodoro ${t.pomo + 1}. Enfoque`, break: t.target === 15 ? 'Descanso largo. Levántate y respira.' : 'Descanso. Aléjate de la pantalla.', ready: `Descanso terminado. Llevas ${plural(t.pomo, 'pomodoro', 'pomodoros')}.` }[t.phase];
+  return { work: `${t.work && t.work !== 25 ? 'Bloque' : 'Pomodoro'} ${t.pomo + 1}. Enfoque`, break: t.target === 15 && !t.rest ? 'Descanso largo. Levántate y respira.' : 'Descanso. Aléjate de la pantalla.', ready: `Descanso terminado. Llevas ${plural(t.pomo, 'pomodoro', 'pomodoros')}.` }[t.phase];
 }
 
 export function focusButtons() {
   const t = state.timer;
-  if (isPomo(t) && t.phase === 'ready') return `<button class="btn" data-act="focus-next">Siguiente pomodoro</button><button class="btn ghost" data-act="focus-end">Terminar</button>`;
+  if (isPomo(t) && t.phase === 'ready') return `<button class="btn" data-act="focus-next">${t.work && t.work !== 25 ? 'Siguiente bloque' : 'Siguiente pomodoro'}</button><button class="btn ghost" data-act="focus-end">Terminar</button>`;
   if (isPomo(t) && t.phase === 'break') return `<button class="btn ghost" data-act="focus-end">Terminar</button>`;
   return `<button class="btn" data-act="focus-stop">Terminar</button><button class="btn ghost" data-act="focus-cancel">Descartar</button>`;
 }
@@ -137,7 +137,8 @@ export function openFocusSetup() {
   $sheet.innerHTML = `<form id="focusf">
     <h2>Sesión de enfoque</h2>
     <fieldset><legend>Duración</legend><div class="opts">
-      ${radio('target', 'pomo', 'Pomodoro: 25 minutos y descansos', true)}${radio('target', 25, '25 minutos')}${radio('target', 50, '50 minutos')}${radio('target', 90, '90 minutos')}${radio('target', '', 'Sin límite')}</div></fieldset>
+      ${radio('target', '25-5', '25 min de enfoque y 5 de descanso', true)}${radio('target', '50-10', '50 min de enfoque y 10 de descanso')}${radio('target', '90-30', '90 min de enfoque y 30 de descanso')}${radio('target', '', 'Sin límite')}${radio('target', 'custom', 'Personalizado')}</div>
+      <div class="when-custom nums two"><label class="field">Enfoque (min)<input type="number" name="work" min="1" max="240" value="40" inputmode="numeric"></label><label class="field">Descanso (min)<input type="number" name="rest" min="1" max="240" value="10" inputmode="numeric"></label></div></fieldset>
     ${goals.length ? `<fieldset><legend>¿Para qué meta?</legend><div class="opts">
       ${radio('goal', '', 'Ninguna en concreto', true)}${goals.map(g => radio('goal', g.id, esc(g.title))).join('')}</div></fieldset>` : ''}
     <div class="row"><button class="btn">Empezar</button><button type="button" class="btn ghost" data-act="close">Cancelar</button></div>
@@ -145,8 +146,11 @@ export function openFocusSetup() {
   $sheet.querySelector('#focusf').onsubmit = e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const pomo = f.get('target') === 'pomo';
-    state.timer = { start: new Date().toISOString(), target: pomo ? 25 : +f.get('target') || null, goal: f.get('goal') || null, ...(pomo && { phase: 'work', pomo: 0 }) };
+    const choice = f.get('target'), pomo = !!choice;
+    // Every option except "Sin límite" is a cycle: focus, then a break, then the next block when you want it.
+    const [work, rest] = choice === 'custom' ? [+f.get('work'), +f.get('rest')] : choice ? choice.split('-').map(Number) : [];
+    if (pomo && ![work, rest].every(x => Number.isInteger(x) && x >= 1 && x <= 240)) return alert('El enfoque y el descanso van de 1 a 240 minutos.');
+    state.timer = { start: new Date().toISOString(), target: pomo ? work : null, goal: f.get('goal') || null, ...(pomo && { phase: 'work', pomo: 0, work, rest }) };
     buzzed = false;
     zenOpen = pomo;
     save(state);
@@ -200,7 +204,7 @@ export const actions = {
     return stopFocus(true);
   },
   'focus-next': (el, e) => { 
-    Object.assign(state.timer, { phase: 'work', target: 25, start: new Date().toISOString() }); save(state); return render();
+    Object.assign(state.timer, { phase: 'work', target: state.timer.work ?? 25, start: new Date().toISOString() }); save(state); return render();
   },
   'zen': (el, e) => { 
     zenOpen = true; return renderZen();

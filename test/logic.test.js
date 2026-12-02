@@ -153,6 +153,12 @@ test('pomodoro advances through every phase, even after the app was closed', asy
   assert.equal(r.timer.start, new Date(t0 + 30 * 60000).toISOString());
   r = advancePomodoro({ ...start, pomo: 3 }, t0 + 26 * 60000);
   assert.equal(r.timer.target, 15); // every 4th break is long
+  // A cycle with its own focus and break minutes (50/10, 90/30, custom): every break is that long.
+  const own = { ...start, target: 50, work: 50, rest: 10 };
+  r = advancePomodoro(own, t0 + 51 * 60000);
+  assert.deepEqual([r.timer.phase, r.timer.target, r.sessions[0].mins], ['break', 10, 50]);
+  r = advancePomodoro({ ...own, pomo: 3 }, t0 + 51 * 60000);
+  assert.equal(r.timer.target, 10);
 });
 
 test('review periods: keys, ranges, previous period and which one to review', async () => {

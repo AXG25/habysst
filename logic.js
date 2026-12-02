@@ -180,7 +180,7 @@ export function advancePomodoro(timer, now) {
       sessions.push({ start: t.start, mins: t.target, goal: t.goal });
       t.pomo += 1;
       t.phase = 'break';
-      t.target = t.pomo % 4 === 0 ? 15 : 5;
+      t.target = t.rest ?? (t.pomo % 4 === 0 ? 15 : 5); // own break length, or the classic 5 with a long 15 every 4th
     } else {
       t.phase = 'ready';
       t.target = null;

@@ -158,6 +158,9 @@ export function fromJSON(obj) {
   const timer = t && iso(t.start) ? { start: t.start, target: num(t.target) > 0 ? t.target : null, goal: goalIds.has(t.goal) ? t.goal : null } : null;
   if (timer && ids.has(t.habit)) timer.habit = t.habit; // a timer for a habit measured in minutes
   if (timer && ['work', 'break', 'ready'].includes(t.phase) && Number.isInteger(t.pomo) && t.pomo >= 0) Object.assign(timer, { phase: t.phase, pomo: t.pomo });
+  // Focus and break minutes of the cycle (25/5, 50/10, 90/30 or custom); older timers have none and use 25/5 with a long 15.
+  const mins = x => (Number.isInteger(x) && x >= 1 && x <= 240 ? x : null);
+  if (timer?.phase && mins(t.work) && mins(t.rest)) Object.assign(timer, { work: t.work, rest: t.rest });
   const c = obj.compass ?? {};
   const compass = { values: (Array.isArray(c.values) ? c.values : []).map(v => str(v, 40)).filter(Boolean).slice(0, 5), vision: str(c.vision, 1000) };
   const lists = (Array.isArray(obj.lists) ? obj.lists : [])
