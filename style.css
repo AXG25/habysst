@@ -896,7 +896,7 @@ button.motto { padding: 4px 0; text-decoration: underline dotted 1px; text-under
 .mday > span { width: 13px; height: 13px; display: grid; place-items: center; border-radius: 50%; font-size: 0.6rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 .mday .dot { width: 9px; height: 9px; border-radius: 50%; border-width: 1px; --s: 0.6; }
 .mday.today > span { background: var(--hanko); color: var(--paper); }
-.mday:disabled { color: var(--rule); }
+.mday:disabled { color: var(--rule); height: 13px; grid-template-rows: 13px; } /* future days have no dot yet: a row of them is only as tall as the numbers */
 .mday:not(:disabled):active { transform: scale(0.88); }
 .minical p { margin: 0; font-size: 0.72rem; color: var(--muted); }
 .enter .minical { animation: fade-up 280ms var(--ease-out) both; animation-delay: calc(var(--r, 0) * 40ms); }
