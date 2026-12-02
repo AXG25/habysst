@@ -38,7 +38,8 @@ export function viewMes() {
         const k = ymd(d), on = done.has(k);
         return `<button class="mday${on ? ` on t${h.tone}` : ''}${k === t ? ' today' : ''}" data-act="day" data-d="${k}"${k > t ? ' disabled' : ''} aria-label="${esc(h.name)}, ${d.getDate()} de ${MONTHS[m]}: ${on ? 'hecho' : 'sin hacer'}"></button>`;
       }).join('')}</div>
-      <p><b>${plural(n, 'día', 'días')}</b>${pct === null ? '' : ` · ${pct}%`}</p></li>`;
+      <p><b>${plural(n, 'día', 'días')}</b>${pct === null ? '' : `<span>${pct}%</span>`}</p>
+      ${pct === null ? '' : `<span class="mbar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</li>`;
   };
   return head + `<ul class="minicals">${hs.map(mini).join('')}</ul>`;
 }

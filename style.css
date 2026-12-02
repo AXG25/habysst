@@ -884,18 +884,22 @@ button.motto { padding: 4px 0; text-decoration: underline dotted 1px; text-under
 #focusf:has(input[value="custom"]:checked) .when-custom { display: grid; }
 
 /* Progreso › Mes: one small month per habit, two to a row */
-.minicals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.minical { padding: 10px 10px 8px; display: grid; gap: 8px; align-content: start; }
-.minical h2 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; line-height: 1.2; min-height: 2.4em; }
-.minical h2 .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.minicals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.minical { padding: 12px 12px 10px; display: grid; gap: 10px; align-content: start; }
+.minical h2 { margin: 0; display: flex; align-items: flex-start; gap: 7px; font-size: 0.9rem; line-height: 1.2; min-height: 2.4em; }
+.minical h2 .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; margin-top: 1px; }
 .minical h2 span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-.mwd { font-size: 0.6rem; font-weight: 700; color: var(--muted); text-align: center; }
-.mday { aspect-ratio: 1; border-radius: 3px; border: 1px solid var(--rule); --s: 0.6; }
+.mwd { font-size: 0.6rem; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.6; }
+/* Past days: a hairline box; done days: filled with the habit's screentone; future days: a soft blank */
+.mday { aspect-ratio: 1; border-radius: 3px; border: 1px solid var(--rule); --s: 0.6; transition: transform 160ms var(--ease-out); }
 .mday.on { border-color: var(--ink); }
-.mday.today { outline: 2px solid var(--hanko); outline-offset: 1px; }
-.mday:disabled { border-style: dashed; opacity: 0.45; }
+.mday.today { border: 2px solid var(--hanko); }
+.mday:disabled { border-color: transparent; background: color-mix(in srgb, var(--rule) 30%, transparent); }
 .mday:not(:disabled):active { transform: scale(0.88); }
-.minical p { margin: 0; font-size: 0.8rem; color: var(--muted); }
-.minical p b { color: var(--ink); }
+.minical p { margin: 0; display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8rem; color: var(--muted); }
+.minical p b { color: var(--ink); font: 400 0.95rem/1 var(--display); }
+.mbar { display: block; height: 3px; margin-top: -4px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+.mbar i { display: block; height: 100%; background: var(--ink); }
 .enter .minical { animation: fade-up 280ms var(--ease-out) both; animation-delay: calc(var(--r, 0) * 40ms); }
+@media (max-width: 359px) { .minicals { gap: 8px; } .minical { padding: 10px 8px 8px; } .mgrid { gap: 2px; } }

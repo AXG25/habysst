@@ -98,7 +98,16 @@ if (startProblem) recover().then(s => {
 });
 
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  // A new version took over while the app was open: reload once so it shows now, not on the next open.
+  // Skipped while something is being edited (an open sheet or a focused field), so nothing typed is lost.
+  const updating = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!updating || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea')) return;
+    location.reload();
+  }, { once: true });
+  navigator.serviceWorker.register('sw.js');
+}
 
 render(true);
 if (!startProblem) applyPending();
