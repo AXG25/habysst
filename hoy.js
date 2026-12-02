@@ -130,7 +130,7 @@ export function viewHoy() {
       <button class="check" data-act="${act}" data-h="${h.id}" data-d="${key}"${g ? ` aria-label="${esc(h.name)}: ${goalText(h, key)}${count ? '. Sumar uno' : ''}"` : ` aria-pressed="${on}" aria-label="${esc(h.name)}"`}>${g && !on ? `<b class="count" aria-hidden="true">${v}</b>` : ''}</button>
       <span class="hname">${esc(h.name)}</span>
       <span class="hmeta">${g ? `${goalText(h, key)}. ` : ''}${weekly ? `Semana ${weekCount(h, now)}/${h.freq.times}. Racha ${cur} sem., mejor ${best}` : `Racha ${unit(h, cur)}, mejor ${best}`}</span>
-      ${count ? `<span class="pm"><button data-act="plus" data-h="${h.id}" data-d="${key}" aria-label="Sumar uno a ${esc(h.name)}">+</button><button data-act="step" data-h="${h.id}" data-d="${key}" data-v="-1" aria-label="Quitar uno a ${esc(h.name)}"${v ? '' : ' disabled'}>−</button></span>`
+      ${count ? `<span class="pm"><i class="sw dot t${h.tone}" aria-hidden="true"></i><button data-act="plus" data-h="${h.id}" data-d="${key}" aria-label="Sumar uno a ${esc(h.name)}">+</button><button data-act="step" data-h="${h.id}" data-d="${key}" data-v="-1" aria-label="Quitar uno a ${esc(h.name)}"${v ? '' : ' disabled'}>−</button></span>`
         : `<i class="sw dot t${h.tone}" aria-hidden="true"></i>`}
     </div></li>`;
   };
@@ -247,11 +247,11 @@ export function openEditor(h) {
 
 // − value + for a habit with a goal: one at a time for counts, 5 minutes for time.
 const stepper = (h, key) => {
-  const step = h.goal.kind === 'time' ? 5 : 1, v = progressOf(h, key), on = setOf(h).has(key);
+  const v = progressOf(h, key), on = setOf(h).has(key), one = h.goal.kind === 'time' ? 'un minuto' : 'uno';
   return `<div class="habit compact panel stepper${on ? ' on' : ''}"><span class="check" aria-hidden="true"></span><span class="hname">${esc(h.name)}</span>
-    <span class="steps"><button type="button" data-act="step" data-h="${h.id}" data-d="${key}" data-v="${-step}" aria-label="Quitar ${step === 1 ? 'uno' : `${step} minutos`}"${v ? '' : ' disabled'}>−</button>
+    <span class="steps"><button type="button" data-act="step" data-h="${h.id}" data-d="${key}" data-v="-1" aria-label="Quitar ${one}"${v ? '' : ' disabled'}>−</button>
     <b>${goalText(h, key)}</b>
-    <button type="button" data-act="step" data-h="${h.id}" data-d="${key}" data-v="${step}" aria-label="Sumar ${step === 1 ? 'uno' : `${step} minutos`}">+</button></span></div>`;
+    <button type="button" data-act="step" data-h="${h.id}" data-d="${key}" data-v="1" aria-label="Sumar ${one}">+</button></span></div>`;
 };
 
 // Minutes for a habit measured in time: typed by hand or counted by the focus timer.
@@ -261,21 +261,18 @@ function openTimeSheet(h, key) {
     $sheet.innerHTML = `<form id="timef">
       <h2 tabindex="-1" autofocus>${esc(h.name)}</h2>
       ${stepper(h, key)}
-      <label class="field inline">Minutos que hiciste<input type="number" name="mins" min="1" max="600" inputmode="numeric" placeholder="${left || 10}"></label>
-      <div class="row"><button class="btn">Sumar</button>
-      ${state.timer ? '' : `<button type="button" class="btn ghost" data-act="habit-timer" data-h="${h.id}">Temporizador de ${left || h.goal.n} min</button>`}</div>
-      ${state.timer ? '<p class="muted small">Ya hay una sesión de enfoque en marcha.</p>' : ''}
+      <label class="field inline">Minutos de hoy<input type="number" name="mins" min="0" max="600" inputmode="numeric" value="${v}" data-h="${h.id}" data-d="${key}"></label>
+      ${state.timer ? '<p class="muted small">Ya hay una sesión de enfoque en marcha.</p>' : `<button type="button" class="btn ghost" data-act="habit-timer" data-h="${h.id}">Temporizador de ${left || h.goal.n} min</button>`}
       <button type="button" class="link" data-act="close">Cerrar</button>
     </form>`;
-    $sheet.querySelector('#timef').onsubmit = e => {
-      e.preventDefault();
-      const mins = +new FormData(e.target).get('mins');
-      if (!Number.isInteger(mins) || mins < 1 || mins > 600) return alert('Escribe los minutos, de 1 a 600.');
-      setProgress(h, key, v + mins);
-      save(state);
-      $sheet.close();
-      render();
-    };
+    // The field is the day's total: − / + change it by one (the sheet redraws), typing a number sets it.
+    const f = $sheet.querySelector('#timef'), input = f.mins;
+    input.addEventListener('change', () => {
+      const mins = Math.round(+input.value);
+      if (input.value === '' || !Number.isFinite(mins) || mins < 0 || mins > 600) { input.value = progressOf(h, key); return alert('Los minutos van de 0 a 600.'); }
+      mark(input, () => setProgress(h, key, mins));
+    });
+    f.onsubmit = e => { e.preventDefault(); input.blur(); };
   };
   $sheet.redraw = draw;
   draw();
