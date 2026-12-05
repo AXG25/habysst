@@ -1,4 +1,4 @@
-import { ymd, addDays, parseYmd, weeksOfMonth, monthRow, sleepMins, mean, compareDays, bestIn } from './logic.js';
+import { ymd, addDays, parseYmd, activeOn, weeksOfMonth, monthRow, sleepMins, mean, compareDays, bestIn } from './logic.js';
 import { MONTHS, WD, cap, dur, esc, fmt1, header, longDate, plural, reduceMotion, shareTool, short } from './ui.js';
 import { bars, dueOn, entryOf, focusIn, focusOn, info, lastDays, legendItem, rate, setOf, setTab, state, unit, valOf } from './core.js';
 import { go } from './motion.js';
@@ -20,14 +20,18 @@ export const calSwitch = () => `<div class="seg" role="group" aria-label="Vista"
   <button data-act="cal" data-m="analisis" aria-pressed="${calMode === 'analisis'}">Análisis</button></div>`;
 
 
+// A scheduled habit belongs to the months and years its dates touch; the others always do.
+const overlaps = (h, a, b) => !h.from || (h.from <= b && h.to >= a);
+
 export function viewMes() {
-  const y = cursor.getFullYear(), m = cursor.getMonth(), t = ymd(new Date()), hs = state.habits;
-  const head = header(cap(MONTHS[m]), String(y), true, false, hs.length ? shareTool : '') + calSwitch();
-  if (!hs.length) return head + emptyState;
+  const y = cursor.getFullYear(), m = cursor.getMonth(), t = ymd(new Date());
+  const head = header(cap(MONTHS[m]), String(y), true, false, state.habits.length ? shareTool : '') + calSwitch();
+  if (!state.habits.length) return head + emptyState;
   const weeks = weeksOfMonth(y, m);
   const monthDays = weeks.flat().filter(Boolean);
 
-  const from = ymd(monthDays[0]), to = ymd(monthDays.at(-1));
+  const from = ymd(monthDays[0]), to = ymd(monthDays.at(-1)), hs = state.habits.filter(h => overlaps(h, from, to));
+  if (!hs.length) return head + '<p class="muted">Ningún hábito en este mes.</p>';
   // One small month per habit, like the big calendar: day numbers, and this habit's dot under each day it was done. A day opens that day's sheet.
   const mini = (h, r) => {
     const done = setOf(h), best = bestIn(info(h).ps, from, to);
@@ -35,8 +39,8 @@ export function viewMes() {
       <h2><i class="sw dot t${h.tone}" aria-hidden="true"></i><span>${esc(h.name)}</span></h2>
       <div class="mgrid">${WD.map(d => `<span class="mwd" aria-hidden="true">${d}</span>`).join('')}${weeks.flat().map(d => {
         if (!d) return '<span></span>';
-        const k = ymd(d), on = done.has(k);
-        return `<button class="mday${k === t ? ' today' : ''}" data-act="day" data-d="${k}"${k > t ? ' disabled' : ''} aria-label="${esc(h.name)}, ${d.getDate()} de ${MONTHS[m]}: ${on ? 'hecho' : 'sin hacer'}"><span>${d.getDate()}</span>${on ? `<i class="sw dot t${h.tone}"></i>` : ''}</button>`;
+        const k = ymd(d), on = done.has(k) && activeOn(h, k); // a day outside its dates never counts, even if it was marked
+        return `<button class="mday${k === t ? ' today' : ''}" data-act="day" data-d="${k}"${k > t || !activeOn(h, k) ? ' disabled' : ''} aria-label="${esc(h.name)}, ${d.getDate()} de ${MONTHS[m]}: ${on ? 'hecho' : 'sin hacer'}"><span>${d.getDate()}</span>${on ? `<i class="sw dot t${h.tone}"></i>` : ''}</button>`;
       }).join('')}</div>
       <p>Mejor racha: ${unit(h, best)}</p></li>`;
   };
@@ -48,14 +52,16 @@ export function viewAno() {
   const y = cursor.getFullYear(), t = ymd(new Date());
   const head = header(String(y), 'Rachas del año', true, false, state.habits.length ? shareTool : '') + calSwitch();
   if (!state.habits.length) return head + emptyState;
-  if (yearFilter !== 'all' && !state.habits.some(h => h.id === yearFilter)) yearFilter = 'all';
-  const hs = yearFilter === 'all' ? state.habits : state.habits.filter(h => h.id === yearFilter);
+  const inYear = state.habits.filter(h => overlaps(h, `${y}-01-01`, `${y}-12-31`));
+  if (!inYear.length) return head + '<p class="muted">Ningún hábito en este año.</p>';
+  if (yearFilter !== 'all' && !inYear.some(h => h.id === yearFilter)) yearFilter = 'all';
+  const hs = yearFilter === 'all' ? inYear : inYear.filter(h => h.id === yearFilter);
   const lane = hs.length === 1 ? 12 : Math.max(4, Math.floor(26 / hs.length));
   const yearDays = Array.from({ length: 12 }, (_, m) => monthRow(y, m)).flat().filter(Boolean);
 
   return head + `<div class="chips" role="group" aria-label="Filtrar hábitos">
     <button class="chip" data-act="yf" data-h="all" aria-pressed="${yearFilter === 'all'}">Todos</button>
-    ${state.habits.map(h => `<button class="chip" data-act="yf" data-h="${h.id}" aria-pressed="${yearFilter === h.id}"><i class="sw t${h.tone}"></i>${esc(h.name)}</button>`).join('')}
+    ${inYear.map(h => `<button class="chip" data-act="yf" data-h="${h.id}" aria-pressed="${yearFilter === h.id}"><i class="sw t${h.tone}"></i>${esc(h.name)}</button>`).join('')}
   </div>
   <div class="year panel">
     <div class="yr head"><span></span>${[1, 8, 15, 22, 29].map(n => `<small style="grid-column:${n + 1}">${n}</small>`).join('')}</div>

@@ -180,6 +180,27 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   const kept = await p6.evaluate(() => JSON.parse(localStorage.getItem('habysst')).habits.find(h => h.name === 'Reto programado'));
   check('an end before the start is refused and nothing changes', p6alerts.some(a => /fin no puede ser antes/.test(a)) && kept.to === day(-1));
 
+  // Progreso shows a scheduled habit only in the months and years its dates touch.
+  const last = new Date().getFullYear() - 1;
+  await p6.evaluate(y => {
+    const s = JSON.parse(localStorage.getItem('habysst'));
+    s.habits.push({ id: 'old1', name: 'Reto viejo', tone: 3, freq: { type: 'daily' }, from: `${y}-03-10`, to: `${y}-03-31` });
+    s.done.old1 = [`${y}-03-05`, `${y}-03-12`]; // the 5th is before its start: kept, but it does not count
+    localStorage.setItem('habysst', JSON.stringify(s));
+  }, last);
+  await p6.reload(); await p6.waitForTimeout(300);
+  await p6.click('[data-tab=rachas]'); await p6.waitForTimeout(400);
+  const titles = () => p6.$$eval('.minical h2', n => n.map(x => x.textContent.trim()));
+  check('an old scheduled habit is not in this month', !(await titles()).includes('Reto viejo'));
+  await p6.click('[data-act=cal][data-m=ano]'); await p6.waitForTimeout(400);
+  const chips = () => p6.$$eval('.chips .chip', n => n.map(x => x.textContent.trim()));
+  check('nor in this year', !(await chips()).includes('Reto viejo'));
+  await p6.click('[data-act=prev]'); await p6.waitForTimeout(400);
+  check('but it is in its own year', (await chips()).includes('Reto viejo'));
+  await p6.click('.yr[data-m="2"]'); await p6.waitForTimeout(400);
+  const dots = await p6.$$eval('.minical', cs => cs.filter(c => c.querySelector('h2').textContent.trim() === 'Reto viejo').map(c => c.querySelectorAll('.mday .dot').length));
+  check('only days inside its dates get a dot', dots.length === 1 && dots[0] === 1 || (console.log('dots', dots, await p6.$eval('.hero h1', h => h.textContent)), false));
+
   check('no script errors', errors.length === 0 || (console.log(errors), false));
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
