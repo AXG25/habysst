@@ -1,8 +1,8 @@
 import { mottoOf } from './mottos.js';
-import { ymd, parseYmd } from './logic.js';
+import { ymd, parseYmd, addDays, activeOn } from './logic.js';
 import { save, snapshot, cleanFreq, cleanGoalOf, cleanReminders, MAX_REMINDERS, TONES } from './store.js';
 import { blocker, enable } from './avisos.js';
-import { $sheet, DAYS, MONTHS, TONE_NAMES, WD, cap, esc, fold, header, radio, setUi, stamp, ui } from './ui.js';
+import { $sheet, DAYS, MONTHS, TONE_NAMES, WD, cap, esc, fold, header, radio, setUi, short, stamp, ui } from './ui.js';
 import { dueOn, freqLabel, goalText, info, progressOf, refitProgress, resetCache, setOf, setProgress, state, unit, weekCount } from './core.js';
 import { glide } from './motion.js';
 import { checkIn, metricRows, scales, sleepLine } from './registro.js';
@@ -108,13 +108,15 @@ export function viewHoy() {
   if (!state.habits.length) return top + fold('habits', 'Hábitos', '', secActions('habits'), emptyState) + checkIn(key) + metricsSec + bottom;
 
   const pendingFirst = list => [...list.filter(h => !setOf(h).has(key)), ...list.filter(h => setOf(h).has(key))];
-  const due = pendingFirst(state.habits.filter(h => dueOn(h, now)));
-  const rest = pendingFirst(state.habits.filter(h => !dueOn(h, now)));
+  // A scheduled habit is on Hoy only between its dates.
+  const live = state.habits.filter(h => activeOn(h, key));
+  const due = pendingFirst(live.filter(h => dueOn(h, now)));
+  const rest = pendingFirst(live.filter(h => !dueOn(h, now)));
   const doneToday = due.filter(h => setOf(h).has(key)).length;
   const editItem = h => `<li class="sortable" data-k="${h.id}">
     <button class="grip" aria-label="Mover ${esc(h.name)}. Flechas arriba y abajo para cambiar su lugar"></button>
     <button class="habit panel editing" data-act="edit" data-h="${h.id}">
-      <i class="sw t${h.tone}"></i><span class="hname">${esc(h.name)}</span><span class="hmeta">${freqLabel(h.freq)}</span><span class="link">Editar</span></button></li>`;
+      <i class="sw t${h.tone}"></i><span class="hname">${esc(h.name)}</span><span class="hmeta">${spanLabel(h, key) || freqLabel(h.freq)}</span><span class="link">Editar</span></button></li>`;
   if (editMode === 'habits') return top + backupNote(now) + fold('habits', 'Hábitos', 'Arrastra para ordenar', secActions('habits'), `
     <ul class="habits sortlist" data-sort="habits">${state.habits.map(editItem).join('')}</ul>`) + checkIn(key) + metricsSec + bottom;
   const item = (h, i) => {
@@ -152,12 +154,15 @@ export function toggle(hid, key) {
 }
 
 
+// «Empieza el …» before a scheduled habit's start, «Terminó el …» after its end, '' while it runs.
+const spanLabel = (h, key) => (activeOn(h, key) ? '' : key < h.from ? `Empieza el ${short(h.from)}` : `Terminó el ${short(h.to)}`);
+
 export function openDay(key) {
   const d = parseYmd(key);
   const draw = () => {
     $sheet.innerHTML = `<form method="dialog">
       <h2>${d.getDate()} de ${MONTHS[d.getMonth()]}</h2>
-      <ul class="habits">${state.habits.map(h => {
+      <ul class="habits">${state.habits.filter(h => activeOn(h, key)).map(h => {
         const on = setOf(h).has(key);
         if (h.goal) return `<li>${stepper(h, key)}</li>`;
         return `<li><button type="button" class="habit compact panel${on ? ' on' : ''}" data-act="toggle" data-h="${h.id}" data-d="${key}" aria-pressed="${on}">
@@ -187,6 +192,10 @@ export function openEditor(h) {
       <div class="opts">${radio('ftype', 'daily', 'Diario', fq.type === 'daily')}${radio('ftype', 'days', 'Días concretos', fq.type === 'days')}${radio('ftype', 'weekly', 'Veces por semana', fq.type === 'weekly')}</div>
       <div class="when-days weekdays" role="group" aria-label="Días">${WD.map((d, i) => `<label><input type="checkbox" name="days" value="${i}"${days.includes(i) ? ' checked' : ''}><span>${d}</span></label>`).join('')}</div>
       <label class="when-weekly field inline">Veces por semana<input type="number" name="times" min="1" max="6" value="${times}" inputmode="numeric"></label>
+    </fieldset>
+    <fieldset class="freq spanf"><legend>Duración</legend>
+      <div class="opts">${radio('span', 'always', 'Siempre', !h?.from)}${radio('span', 'dates', 'Entre fechas', !!h?.from)}</div>
+      <div class="when-dates nums two"><label class="field">Inicio<input type="date" name="from" value="${h?.from ?? ymd(new Date())}"></label><label class="field">Fin<input type="date" name="to" value="${h?.to ?? ymd(addDays(new Date(), 29))}"></label></div>
     </fieldset>
     <fieldset class="freq goalf"><legend>Meta de cada día</legend>
       <div class="opts">${radio('gkind', '', 'Hecho o no hecho', !h?.goal)}${radio('gkind', 'count', 'Varias veces', h?.goal?.kind === 'count')}${radio('gkind', 'time', 'Por tiempo', h?.goal?.kind === 'time')}</div>
@@ -229,10 +238,14 @@ export function openEditor(h) {
     const gkind = f.get('gkind');
     const goal = cleanGoalOf({ kind: gkind, n: +f.get(gkind === 'time' ? 'gmins' : 'gcount'), unit: f.get('gunit') });
     if (gkind && !goal) return alert(gkind === 'time' ? 'Los minutos al día van de 1 a 600.' : 'Las veces al día van de 2 a 50.');
-    if (h) { Object.assign(h, { name, tone: +f.get('tone'), freq, reminders, goal }); refitProgress(h); }
+    const dated = f.get('span') === 'dates', from = f.get('from'), to = f.get('to');
+    if (dated && (!from || !to)) return alert('Pon la fecha de inicio y la de fin.');
+    if (dated && to < from) return alert('La fecha de fin no puede ser antes del inicio.');
+    const span = dated ? { from, to } : {};
+    if (h) { Object.assign(h, { name, tone: +f.get('tone'), freq, reminders, goal }); delete h.from; delete h.to; Object.assign(h, span); refitProgress(h); }
     else {
       const id = crypto.randomUUID();
-      state.habits.push({ id, name, tone: +f.get('tone'), freq, reminders, goal, createdAt: new Date().toISOString() });
+      state.habits.push({ id, name, tone: +f.get('tone'), freq, reminders, goal, ...span, createdAt: new Date().toISOString() });
       state.done[id] = new Set();
       navigator.storage?.persist?.(); // asks the browser not to evict our data
     }
@@ -300,7 +313,7 @@ function mark(el, change) {
   // Animate only the check-in that changed, not the whole list.
   document.querySelectorAll(`.habit[data-h="${h}"][data-d="${d}"]`).forEach(b => b.classList.add('pop'));
   // Closing the last habit due today is worth a mark, once.
-  const now = new Date(), due = state.habits.filter(x => dueOn(x, now));
+  const now = new Date(), due = state.habits.filter(x => dueOn(x, now) && activeOn(x, ymd(now)));
   if (d === ymd(now) && setOf({ id: h }).has(d) && due.some(x => x.id === h) && due.every(x => setOf(x).has(d))) stamp('Día completo');
 }
 

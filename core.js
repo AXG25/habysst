@@ -1,4 +1,4 @@
-import { ymd, addDays, parseYmd, runs, periods, streaks, bestIn, covered, weekdayIdx } from './logic.js';
+import { ymd, addDays, parseYmd, runs, periods, streaks, bestIn, covered, weekdayIdx, activeOn, asOf } from './logic.js';
 import { load } from './store.js';
 import { WD, esc, plural } from './ui.js';
 
@@ -13,7 +13,8 @@ export let cache = new Map();
 
 export function info(h) {
   if (!cache.has(h.id)) {
-    const now = new Date(), done = setOf(h), ps = periods(h.freq, done, now);
+    // Only days inside a scheduled habit's dates count; an ended one is measured as of the day after its end.
+    const now = asOf(h, new Date()), done = new Set([...setOf(h)].filter(k => activeOn(h, k))), ps = periods(h.freq, done, now);
     cache.set(h.id, { ps, cov: covered(ps, done, now), ...streaks(ps) });
   }
   return cache.get(h.id);

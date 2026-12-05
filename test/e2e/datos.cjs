@@ -153,6 +153,33 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   await p5.reload(); await p5.waitForTimeout(300);
   check('habits keep the order they were dragged into', JSON.stringify(await order()) === JSON.stringify([was[2], was[1], was[0], ...was.slice(3)]));
 
+  // Scheduled habits: hidden from Hoy before their start and after their end; edit mode says when.
+  const p6 = await ctx.newPage(); const p6alerts = []; p6.on('dialog', d => { p6alerts.push(d.message()); d.accept(); });
+  await p6.goto(url); await p6.waitForTimeout(300);
+  await p6.evaluate(() => localStorage.setItem('habysst:ui', JSON.stringify({ tutorialDone: true }))); await p6.reload(); await p6.waitForTimeout(300);
+  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
+  const onHoy = () => p6.$$eval('#view .habits .hname', n => n.map(x => x.textContent));
+  await p6.click('[data-act=new]'); await p6.waitForTimeout(300);
+  await p6.fill('#editor input[name=label]', 'Reto programado');
+  await p6.check('#editor input[name=span][value=dates]');
+  await p6.fill('#editor input[name=from]', day(1)); await p6.fill('#editor input[name=to]', day(30));
+  await p6.click('#editor .btn:not(.ghost)'); await p6.waitForTimeout(400);
+  check('a habit that starts tomorrow is not on Hoy', !(await onHoy()).includes('Reto programado'));
+  await p6.click('[data-act=editmode][data-k=habits]'); await p6.waitForTimeout(300);
+  check('edit mode says when it starts', /Empieza el/.test(await p6.textContent('.sortable:has-text("Reto programado")')));
+  await p6.click('.sortable:has-text("Reto programado") [data-act=edit]'); await p6.waitForTimeout(300);
+  await p6.fill('#editor input[name=from]', day(-20)); await p6.fill('#editor input[name=to]', day(-1));
+  await p6.click('#editor .btn:not(.ghost)'); await p6.waitForTimeout(400);
+  check('edit mode says when it ended', /Terminó el/.test(await p6.textContent('.sortable:has-text("Reto programado")')));
+  await p6.click('[data-act=editmode][data-k=habits]'); await p6.waitForTimeout(300);
+  check('an ended habit is not on Hoy', !(await onHoy()).includes('Reto programado'));
+  await p6.click('[data-act=editmode][data-k=habits]'); await p6.waitForTimeout(300);
+  await p6.click('.sortable:has-text("Reto programado") [data-act=edit]'); await p6.waitForTimeout(300);
+  await p6.fill('#editor input[name=from]', day(5)); await p6.fill('#editor input[name=to]', day(2));
+  await p6.click('#editor .btn:not(.ghost)'); await p6.waitForTimeout(400);
+  const kept = await p6.evaluate(() => JSON.parse(localStorage.getItem('habysst')).habits.find(h => h.name === 'Reto programado'));
+  check('an end before the start is refused and nothing changes', p6alerts.some(a => /fin no puede ser antes/.test(a)) && kept.to === day(-1));
+
   check('no script errors', errors.length === 0 || (console.log(errors), false));
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

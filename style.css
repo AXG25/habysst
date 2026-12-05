@@ -903,3 +903,7 @@ button.motto { padding: 4px 0; text-decoration: underline dotted 1px; text-under
 .minical p { margin: 0; font-size: 0.72rem; color: var(--muted); }
 .enter .minical { animation: fade-up 280ms var(--ease-out) both; animation-delay: calc(var(--r, 0) * 40ms); }
 @media (max-width: 359px) { .minicals { gap: 8px; } .minical { padding: 10px 8px 8px; } .mday > span { font-size: 0.56rem; } }
+
+/* Editor › Duración: the dates only with «Entre fechas» (id beats .nums.two) */
+#editor .when-dates { display: none; margin-top: 10px; }
+#editor:has(input[name="span"][value="dates"]:checked) .when-dates { display: grid; }
