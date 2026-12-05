@@ -204,3 +204,8 @@ export function constancy(items, now) {
   }
   return { streak, rate: total ? Math.round((100 * met) / total) : null, days: yearKeys.size };
 }
+
+// Scheduled habits: optional `from`/`to` ('YYYY-MM-DD'). A day counts only inside them.
+export const activeOn = (h, key) => (!h.from || key >= h.from) && (!h.to || key <= h.to);
+// An ended habit is measured as of the day after its end, so finishing never breaks its streak.
+export const asOf = (h, now) => (h.to && ymd(now) > h.to ? addDays(parseYmd(h.to), 1) : now);

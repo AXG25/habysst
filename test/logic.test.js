@@ -300,3 +300,17 @@ test('daily goals: counts and minutes are validated, progress survives a backup'
   assert.equal(t.timer.habit, 'a');
   assert.deepEqual(t.focus.map(f => f.habit), ['a', undefined]);
 });
+
+test('scheduled habits: dates are cleaned, activeOn and asOf follow them', async () => {
+  const { activeOn, asOf, ymd } = await import('../logic.js');
+  const base = { version: 1, done: {}, habits: [{ id: 'h1', name: 'Reto', from: '2026-12-01', to: '2026-12-30' }] };
+  assert.deepEqual(['from', 'to'].map(k => fromJSON(base).habits[0][k]), ['2026-12-01', '2026-12-30']);
+  for (const bad of [{ from: '2026-12-31', to: '2026-12-01' }, { from: '2026-13-40', to: '2026-12-30' }, { from: 5, to: 6 }, { from: '2026-12-01' }])
+    assert.equal('from' in fromJSON({ ...base, habits: [{ id: 'h1', name: 'x', ...bad }] }).habits[0], false);
+  const h = { from: '2026-12-01', to: '2026-12-30' };
+  assert.deepEqual(['2026-11-30', '2026-12-01', '2026-12-30', '2026-12-31'].map(k => activeOn(h, k)), [false, true, true, false]);
+  assert.equal(activeOn({}, '1999-01-01'), true);
+  assert.equal(activeOn({ from: '2026-12-05', to: '2026-12-05' }, '2026-12-05'), true);
+  assert.equal(ymd(asOf(h, new Date(2027, 0, 9, 15))), '2026-12-31');
+  assert.equal(ymd(asOf(h, new Date(2026, 11, 9, 15))), '2026-12-09');
+});

@@ -1,5 +1,8 @@
+import { ymd, parseYmd } from './logic.js';
 const KEY = 'habysst';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A real calendar day 'YYYY-MM-DD' (2026-02-30 is not).
+const realDay = k => typeof k === 'string' && DATE.test(k) && ymd(parseYmd(k)) === k;
 // Ids go into HTML attributes and object keys, so only plain ids are accepted (the app makes UUIDs).
 const isId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) && !['__proto__', 'constructor', 'prototype'].includes(x);
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -109,6 +112,8 @@ export function fromJSON(obj) {
       freq: cleanFreq(h.freq),
       reminders: cleanReminders(h.reminders),
       goal: cleanGoalOf(h.goal),
+      // Both dates or neither, start not after end; anything else imports as «Siempre».
+      ...(realDay(h.from) && realDay(h.to) && h.from <= h.to && { from: h.from, to: h.to }),
     }));
   const done = {};
   for (const h of habits) {
