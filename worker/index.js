@@ -34,6 +34,14 @@ export function minuteOfWeek(ms, tz) {
   return WDAY[p.weekday] * 1440 + +p.hour * 60 + +p.minute;
 }
 
+// The phone's calendar day at `ms`, 'YYYY-MM-DD' (for habits with a start and an end date).
+const dayFmts = new Map();
+export function localDay(ms, tz) {
+  if (!dayFmts.has(tz)) dayFmts.set(tz, new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }));
+  return dayFmts.get(tz).format(new Date(ms));
+}
+const realDay = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && new Date(`${k}T00:00:00Z`).toISOString().startsWith(k);
+
 // Habits with a reminder in the minutes after `from` up to and including `to` (at most WINDOW back),
 // one per habit: { id, n: name, m: its own message or '', a: its button ('done', 'plus' or '') }.
 export function due(items, tz, from, to) {
@@ -41,10 +49,12 @@ export function due(items, tz, from, to) {
   if (span <= 0) return [];
   const now = minuteOfWeek(to, tz);
   const out = new Map();
+  let today = null;
   for (const it of items) {
     const k = it.id || it.title;
     // A one-off (the focus timer's end): due once, in the first run at or after its minute, still within WINDOW.
     if (it.at) { if (!out.has(k) && it.at <= to && it.at > from && to - it.at < WINDOW * 6e4) out.set(k, { id: it.id || '', n: it.title, m: it.msg || '', a: '' }); continue; }
+    if (it.from && (today ??= localDay(to, tz)) && (today < it.from || today > it.to)) continue; // outside the habit's dates
     const [h, m] = it.t.split(':').map(Number);
     if (!out.has(k) && it.d.some(d => (now - (d * 1440 + h * 60 + m) + WEEK) % WEEK < span)) out.set(k, { id: it.id || '', n: it.title, m: it.msg || '', a: it.a ?? 'done' });
   }
@@ -118,7 +128,7 @@ export function parseSync(body) {
     }
     if (!TIME.test(it?.t) || !d.length) return null;
     const a = ['done', 'plus', ''].includes(it?.a) ? it.a : 'done';
-    items.push({ t: it.t, d, title, msg, id, a });
+    items.push({ t: it.t, d, title, msg, id, a, ...(realDay(it.from) && realDay(it.to) && it.from <= it.to && { from: it.from, to: it.to }) });
   }
   return { endpoint: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth, tz: body.tz, items, test: body.test === true };
 }

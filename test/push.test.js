@@ -76,3 +76,16 @@ test('a one-off (the focus timer end) is sent once, in its minute, and only acce
   assert.equal(parseSync({ sub, tz: 'UTC', items: [{ at: Date.now() + 3 * 864e5, title: 'x' }] }), null);
   assert.equal(parseSync({ sub, tz: 'UTC', items: [{ at: 'soon', title: 'x' }] }), null);
 });
+
+test('a reminder with dates is sent only inside them, in the phone time zone', () => {
+  const tz = 'America/Bogota'; // UTC-5
+  const at = (day, h, m) => Date.UTC(2026, 10, day, h + 5, m); // local time in Bogotá, Nov 2026
+  const items = [{ t: '21:00', d: [0, 1, 2, 3, 4, 5, 6], title: 'Reto', id: 'r', from: '2026-11-24', to: '2026-11-24' }];
+  const fire = day => due(items, tz, at(day, 20, 59), at(day, 21, 0)).map(x => x.n);
+  assert.deepEqual([fire(23), fire(24), fire(25)], [[], ['Reto'], []]);
+  const sub = { endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') } };
+  const it = { t: '09:00', d: [1], title: 'Reto' };
+  assert.deepEqual(['from', 'to'].map(k => parseSync({ sub, tz, items: [{ ...it, from: '2026-11-24', to: '2026-12-24' }] }).items[0][k]), ['2026-11-24', '2026-12-24']);
+  const bad = parseSync({ sub, tz, items: [{ ...it, from: '2026-12-24', to: '2026-11-24' }] }).items[0];
+  assert.equal('from' in bad, false); // kept as an every-week reminder, without the broken dates
+});

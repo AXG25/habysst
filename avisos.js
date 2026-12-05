@@ -28,7 +28,7 @@ const timerItem = (t, habits) => {
   const msg = t.phase === 'work' ? 'Pomodoro terminado. Toca descansar.' : t.phase === 'break' ? 'Descanso terminado.' : h ? `${h.name}: ${t.target} min` : `Sesión de ${t.target} min`;
   return [{ at: Date.parse(t.start) + t.target * 6e4, title: 'Tiempo cumplido', msg: msg.slice(0, 80), id: 'timer' }];
 };
-const items = (habits, timer) => [...habits.flatMap(h => (h.reminders ?? []).map(r => ({ t: r.t, d: r.d, title: h.name, msg: r.msg ?? '', id: h.id, a: button(h) }))), ...timerItem(timer, habits)];
+const items = (habits, timer) => [...habits.flatMap(h => (h.reminders ?? []).map(r => ({ t: r.t, d: r.d, title: h.name, msg: r.msg ?? '', id: h.id, a: button(h), ...(h.from && { from: h.from, to: h.to }) }))), ...timerItem(timer, habits)];
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 async function post(sub, list, test = false) {
