@@ -275,7 +275,7 @@ export function viewListas() {
     ${done.length ? `<h2 class="sub-sm" data-i="done-h">Hechas (${done.length})</h2><ul class="items">${done.map(row).join('')}</ul>` : ''}
     <div class="row list-tools">
       ${l.items.length ? `<button class="link" data-act="list-edit">${listEdit ? 'Listo' : 'Editar elementos'}</button>` : ''}
-      ${done.length ? `<button class="link" data-act="list-clear">Quitar las hechas</button>` : ''}
+      ${done.length ? `<button class="link" data-act="list-undo">Desmarcar todas</button><button class="link" data-act="list-clear">Quitar las hechas</button>` : ''}
       <button class="link" data-act="list-rename">Renombrar o borrar lista</button>
     </div>`;
 }
@@ -377,6 +377,14 @@ export const actions = {
   'item-del': (el, e) => { 
     const l = state.lists.find(x => x.id === openList);
     l.items = l.items.filter(x => x.id !== el.dataset.i);
+    save(state);
+    return render();
+  },
+  // Reuse a list (the weekly shopping, a packing list): every item back to pending, in its order. A copy is kept first.
+  'list-undo': () => {
+    const l = state.lists.find(x => x.id === openList);
+    snapshot(state, `Antes de desmarcar «${l.name}»`);
+    l.items = [...l.items.filter(x => !x.done), ...l.items.filter(x => x.done)].map(x => ({ ...x, done: false, doneAt: null }));
     save(state);
     return render();
   },

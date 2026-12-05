@@ -201,6 +201,17 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   const dots = await p6.$$eval('.minical', cs => cs.filter(c => c.querySelector('h2').textContent.trim() === 'Reto viejo').map(c => c.querySelectorAll('.mday .dot').length));
   check('only days inside its dates get a dot', dots.length === 1 && dots[0] === 1 || (console.log('dots', dots, await p6.$eval('.hero h1', h => h.textContent)), false));
 
+  // Lists can be reused: «Desmarcar todas» turns every done item back into a pending one.
+  await p6.click('[data-tab=metas]'); await p6.waitForTimeout(300);
+  await p6.click('[data-act=metas-mode][data-m=listas]'); await p6.waitForTimeout(300);
+  await p6.click('.listcard'); await p6.waitForTimeout(300);
+  await p6.click('.items .item >> nth=0'); await p6.click('.items .item >> nth=0'); await p6.waitForTimeout(300);
+  const doneCount = () => p6.evaluate(() => JSON.parse(localStorage.getItem('habysst')).lists[0].items.filter(i => i.done).length);
+  const before = await doneCount();
+  await p6.click('[data-act=list-undo]'); await p6.waitForTimeout(400);
+  const items = await p6.evaluate(() => JSON.parse(localStorage.getItem('habysst')).lists[0].items);
+  check('«Desmarcar todas» leaves the whole list pending, nothing deleted', before > 0 && items.every(i => !i.done && !i.doneAt) && items.length > 0);
+
   check('no script errors', errors.length === 0 || (console.log(errors), false));
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
