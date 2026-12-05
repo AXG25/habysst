@@ -1,6 +1,6 @@
 import { ymd, addDays, parseYmd, activeOn, weeksOfMonth, monthRow, sleepMins, mean, compareDays, bestIn } from './logic.js';
 import { MONTHS, WD, cap, dur, esc, fmt1, header, longDate, plural, reduceMotion, shareTool, short } from './ui.js';
-import { bars, dueOn, entryOf, focusIn, focusOn, info, lastDays, legendItem, rate, setOf, setTab, state, unit, valOf } from './core.js';
+import { bars, countedOf, dueOn, entryOf, focusIn, focusOn, info, lastDays, legendItem, rate, setOf, setTab, state, unit, valOf } from './core.js';
 import { go } from './motion.js';
 import { emptyState } from './hoy.js';
 import { render } from './app.js';
@@ -75,7 +75,7 @@ export function viewAno() {
         ${hs.map((h, j) => bars(days, h, j + 1, 1)).join('')}</button>`;
     }).join('')}
   </div>
-  <ul class="legend">${hs.map(h => legendItem(h, yearDays.filter(d => setOf(h).has(ymd(d))).length, `${y}-01-01`, `${y}-12-31`, 'del año')).join('')}</ul>`;
+  <ul class="legend">${hs.map(h => legendItem(h, yearDays.filter(d => countedOf(h).has(ymd(d))).length, `${y}-01-01`, `${y}-12-31`, 'del año')).join('')}</ul>`;
 }
 
 
@@ -168,8 +168,9 @@ export function insights(keys) {
     { f: k => entryOf(k)?.energy ?? null, label: 'tu energía media es' },
   ];
   const conds = state.habits.map(h => {
-    const first = [...setOf(h)].sort()[0];
-    return { yes: `haces «${esc(h.name)}»`, no: 'no lo haces', f: k => (!first || k < first || !dueOn(h, parseYmd(k)) ? null : setOf(h).has(k)) };
+    // Days outside a scheduled habit's dates are neither «haces» nor «no lo haces»: they don't take part.
+    const done = countedOf(h), first = [...done].sort()[0];
+    return { yes: `haces «${esc(h.name)}»`, no: 'no lo haces', f: k => (!first || k < first || !activeOn(h, k) || !dueOn(h, parseYmd(k)) ? null : done.has(k)) };
   });
   conds.push({ yes: 'duermes 7 horas o más', no: 'duermes menos', f: k => { const m = sleepOf(k); return m === null ? null : m >= 420; } });
   const firstFocus = state.focus.map(f => ymd(new Date(f.start))).sort()[0];

@@ -197,6 +197,7 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   check('nor in this year', !(await chips()).includes('Reto viejo'));
   await p6.click('[data-act=prev]'); await p6.waitForTimeout(400);
   check('but it is in its own year', (await chips()).includes('Reto viejo'));
+  check('its year legend counts only days inside its dates', /1 día/.test(await p6.textContent('.legend li:has-text("Reto viejo") b')));
   await p6.click('.yr[data-m="2"]'); await p6.waitForTimeout(400);
   const dots = await p6.$$eval('.minical', cs => cs.filter(c => c.querySelector('h2').textContent.trim() === 'Reto viejo').map(c => c.querySelectorAll('.mday .dot').length));
   check('only days inside its dates get a dot', dots.length === 1 && dots[0] === 1 || (console.log('dots', dots, await p6.$eval('.hero h1', h => h.textContent)), false));

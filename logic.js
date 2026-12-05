@@ -111,9 +111,9 @@ export function goalProgress(g, now) {
 }
 
 // Check-ins due vs done for one habit in the week starting `monday`, counting only days up to now.
-export function weekStats(freq = { type: 'daily' }, done, monday, now) {
+export function weekStats(freq = { type: 'daily' }, done, monday, now, span = {}) {
   const today = startOfDay(now);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter(d => d <= today);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter(d => d <= today && activeOn(span, ymd(d)));
   const hits = days.filter(d => done.has(ymd(d)));
   if (freq.type === 'weekly') return { done: Math.min(hits.length, freq.times), due: freq.times };
   const sched = freq.type === 'days' ? days.filter(d => freq.days.includes(weekdayIdx(d))) : days;
@@ -194,8 +194,10 @@ export function advancePomodoro(timer, now) {
 export function constancy(items, now) {
   const today = startOfDay(now), year = today.getFullYear(), yearKeys = new Set();
   let streak = 0, met = 0, total = 0;
-  for (const { freq, done } of items) {
-    const ps = periods(freq, done, now), cov = covered(ps, done, now);
+  for (const { freq, done: all, from, to } of items) {
+    // A scheduled habit counts only inside its dates, and an ended one as of the day after its end.
+    const span = { from, to }, done = new Set([...all].filter(k => activeOn(span, k))), end = asOf(span, now);
+    const ps = periods(freq, done, end), cov = covered(ps, done, end);
     let n = 0;
     for (let d = cov.has(ymd(today)) ? today : addDays(today, -1); cov.has(ymd(d)); d = addDays(d, -1)) n++;
     streak = Math.max(streak, n);

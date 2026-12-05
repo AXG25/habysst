@@ -7,6 +7,8 @@ export let state = load();
 export let tab = 'hoy';
 
 export const setOf = h => (state.done[h.id] ??= new Set());
+// The marked days that count: for a scheduled habit, only those inside its dates (the others stay stored).
+export const countedOf = h => (h.from ? new Set([...setOf(h)].filter(k => activeOn(h, k))) : setOf(h));
 
 // Per-render cache of each habit's periods, streaks and drawn days.
 export let cache = new Map();
@@ -14,7 +16,7 @@ export let cache = new Map();
 export function info(h) {
   if (!cache.has(h.id)) {
     // Only days inside a scheduled habit's dates count; an ended one is measured as of the day after its end.
-    const now = asOf(h, new Date()), done = new Set([...setOf(h)].filter(k => activeOn(h, k))), ps = periods(h.freq, done, now);
+    const now = asOf(h, new Date()), done = countedOf(h), ps = periods(h.freq, done, now);
     cache.set(h.id, { ps, cov: covered(ps, done, now), ...streaks(ps) });
   }
   return cache.get(h.id);
@@ -49,7 +51,8 @@ export const dueOn = (h, d) => h.freq.type !== 'days' || h.freq.days.includes(we
 
 export function weekCount(h, d) {
   const mon = addDays(d, -weekdayIdx(d));
-  return Array.from({ length: 7 }, (_, i) => ymd(addDays(mon, i))).filter(k => setOf(h).has(k)).length;
+  const done = countedOf(h);
+  return Array.from({ length: 7 }, (_, i) => ymd(addDays(mon, i))).filter(k => done.has(k)).length;
 }
 // Share of finished periods met in [from, to]; null when nothing to measure yet.
 

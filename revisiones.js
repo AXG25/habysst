@@ -44,9 +44,10 @@ export const avgOf = (kind, from, to) => mean(daysIn(from, to).map(k => state.jo
 
 export function reviewData(p) {
   const now = new Date(), prev = periodOf(p.prev), P = PERIOD[p.kind];
-  const habits = state.habits.map(h => {
+  // A scheduled habit only appears in the reviews of periods its dates touch.
+  const habits = state.habits.filter(h => !h.from || (h.from <= p.to && h.to >= prev.from)).map(h => {
     if (p.kind === 'week') {
-      const w = weekStats(h.freq, setOf(h), parseYmd(p.from), now), q = weekStats(h.freq, setOf(h), parseYmd(prev.from), now);
+      const w = weekStats(h.freq, setOf(h), parseYmd(p.from), now, h), q = weekStats(h.freq, setOf(h), parseYmd(prev.from), now, h);
       return `<li><i class="sw t${h.tone}"></i><span>${esc(h.name)}</span><b>${w.done}/${w.due}</b><small>${P.prev}: ${q.done}/${q.due}</small></li>`;
     }
     const r = rate(h, p.from, p.to), q = rate(h, prev.from, prev.to);

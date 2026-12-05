@@ -314,3 +314,15 @@ test('scheduled habits: dates are cleaned, activeOn and asOf follow them', async
   assert.equal(ymd(asOf(h, new Date(2027, 0, 9, 15))), '2026-12-31');
   assert.equal(ymd(asOf(h, new Date(2026, 11, 9, 15))), '2026-12-09');
 });
+
+test('scheduled habits: the poster rate and the weekly review only count days inside the dates', async () => {
+  const { constancy, weekStats, parseYmd } = await import('../logic.js');
+  const challenge = new Set(Array.from({ length: 14 }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`));
+  // A 14-day challenge done every day, seen weeks after it ended: 100%, not 14 of 34 days.
+  assert.equal(constancy([{ freq: DAILY, done: challenge, from: '2026-11-01', to: '2026-11-14' }], d(11, 5)).rate, 100);
+  // A daily habit that starts on Thursday 26 Nov and is done Thu–Sun: a perfect week, 4 of 4.
+  const thuSun = set('2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29');
+  assert.deepEqual(weekStats(DAILY, thuSun, parseYmd('2026-11-23'), d(11, 5), { from: '2026-11-26', to: '2026-12-31' }), { done: 4, due: 4 });
+  // An ended habit has nothing due in a later week.
+  assert.deepEqual(weekStats(DAILY, challenge, parseYmd('2026-11-30'), d(11, 5), { from: '2026-11-01', to: '2026-11-14' }), { done: 0, due: 0 });
+});
