@@ -3,7 +3,7 @@ import { startTutorial } from './tutorial.js';
 import { ymd } from './logic.js';
 import { save, fromJSON, toJSON, snapshot, listSnapshots, readSnapshot, deleteSnapshot, clearSnapshots } from './store.js';
 import { $sheet, esc, header, plural, setUi, stamp, ui } from './ui.js';
-import { freqLabel, setState, state } from './core.js';
+import { habitLabel, setState, state } from './core.js';
 import { themeReveal } from './motion.js';
 import { render } from './app.js';
 
@@ -13,7 +13,7 @@ export function viewHabitos() {
   return header('Ajustes', 'Hábitos, métricas, tema y respaldo') + `
   <h2 class="sub">Hábitos</h2>
   <ul class="manage">${state.habits.map(h => `<li class="panel">
-    <i class="sw t${h.tone}"></i><span>${esc(h.name)}<small>${freqLabel(h.freq)}</small></span>
+    <i class="sw t${h.tone}"></i><span>${esc(h.name)}<small>${habitLabel(h, ymd(new Date()))}</small></span>
     <button class="link" data-act="edit" data-h="${h.id}">Editar</button></li>`).join('')}</ul>
   <button class="btn wide" data-act="new">Crear hábito</button>
   <h2 class="sub">Métricas</h2>

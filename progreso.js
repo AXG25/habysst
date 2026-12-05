@@ -54,14 +54,15 @@ export function viewAno() {
   if (!state.habits.length) return head + emptyState;
   const inYear = state.habits.filter(h => overlaps(h, `${y}-01-01`, `${y}-12-31`));
   if (!inYear.length) return head + '<p class="muted">Ningún hábito en este año.</p>';
-  if (yearFilter !== 'all' && !inYear.some(h => h.id === yearFilter)) yearFilter = 'all';
-  const hs = yearFilter === 'all' ? inYear : inYear.filter(h => h.id === yearFilter);
+  // The chosen habit is kept while browsing years; a year without it just shows them all.
+  const sel = inYear.some(h => h.id === yearFilter) ? yearFilter : 'all';
+  const hs = sel === 'all' ? inYear : inYear.filter(h => h.id === sel);
   const lane = hs.length === 1 ? 12 : Math.max(4, Math.floor(26 / hs.length));
   const yearDays = Array.from({ length: 12 }, (_, m) => monthRow(y, m)).flat().filter(Boolean);
 
   return head + `<div class="chips" role="group" aria-label="Filtrar hábitos">
-    <button class="chip" data-act="yf" data-h="all" aria-pressed="${yearFilter === 'all'}">Todos</button>
-    ${inYear.map(h => `<button class="chip" data-act="yf" data-h="${h.id}" aria-pressed="${yearFilter === h.id}"><i class="sw t${h.tone}"></i>${esc(h.name)}</button>`).join('')}
+    <button class="chip" data-act="yf" data-h="all" aria-pressed="${sel === 'all'}">Todos</button>
+    ${inYear.map(h => `<button class="chip" data-act="yf" data-h="${h.id}" aria-pressed="${sel === h.id}"><i class="sw t${h.tone}"></i>${esc(h.name)}</button>`).join('')}
   </div>
   <div class="year panel">
     <div class="yr head"><span></span>${[1, 8, 15, 22, 29].map(n => `<small style="grid-column:${n + 1}">${n}</small>`).join('')}</div>

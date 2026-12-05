@@ -2,8 +2,8 @@ import { mottoOf } from './mottos.js';
 import { ymd, parseYmd, addDays, activeOn } from './logic.js';
 import { save, snapshot, cleanFreq, cleanGoalOf, cleanReminders, MAX_REMINDERS, TONES } from './store.js';
 import { blocker, enable } from './avisos.js';
-import { $sheet, DAYS, MONTHS, TONE_NAMES, WD, cap, esc, fold, header, radio, setUi, short, stamp, ui } from './ui.js';
-import { dueOn, freqLabel, goalText, info, progressOf, refitProgress, resetCache, setOf, setProgress, state, unit, weekCount } from './core.js';
+import { $sheet, DAYS, MONTHS, TONE_NAMES, WD, cap, esc, fold, header, radio, setUi, stamp, ui } from './ui.js';
+import { dueOn, habitLabel, goalText, info, progressOf, refitProgress, resetCache, setOf, setProgress, state, unit, weekCount } from './core.js';
 import { glide } from './motion.js';
 import { checkIn, metricRows, scales, sleepLine } from './registro.js';
 import { reviewNotice } from './revisiones.js';
@@ -116,7 +116,7 @@ export function viewHoy() {
   const editItem = h => `<li class="sortable" data-k="${h.id}">
     <button class="grip" aria-label="Mover ${esc(h.name)}. Flechas arriba y abajo para cambiar su lugar"></button>
     <button class="habit panel editing" data-act="edit" data-h="${h.id}">
-      <i class="sw t${h.tone}"></i><span class="hname">${esc(h.name)}</span><span class="hmeta">${spanLabel(h, key) || freqLabel(h.freq)}</span><span class="link">Editar</span></button></li>`;
+      <i class="sw t${h.tone}"></i><span class="hname">${esc(h.name)}</span><span class="hmeta">${habitLabel(h, key)}</span><span class="link">Editar</span></button></li>`;
   if (editMode === 'habits') return top + backupNote(now) + fold('habits', 'Hábitos', 'Arrastra para ordenar', secActions('habits'), `
     <ul class="habits sortlist" data-sort="habits">${state.habits.map(editItem).join('')}</ul>`) + checkIn(key) + metricsSec + bottom;
   const item = (h, i) => {
@@ -136,6 +136,8 @@ export function viewHoy() {
         : `<i class="sw dot t${h.tone}" aria-hidden="true"></i>`}
     </div></li>`;
   };
+  // Every habit is before its start or after its end: say so instead of «0 de 0 hechos».
+  if (!live.length) return top + backupNote(now) + fold('habits', 'Hábitos', '', secActions('habits'), '<p class="muted">Ningún hábito toca hoy.</p>') + checkIn(key) + metricsSec + bottom;
   return top + backupNote(now) + fold('habits', 'Hábitos', `${doneToday} de ${due.length} hechos`, secActions('habits'), `
     <ul class="habits">${due.map(item).join('')}</ul>
     ${rest.length ? `<h3 class="sub-sm">Hoy no toca</h3><ul class="habits rest">${rest.map(item).join('')}</ul>` : ''}`) + `
@@ -153,9 +155,6 @@ export function toggle(hid, key) {
   save(state);
 }
 
-
-// «Empieza el …» before a scheduled habit's start, «Terminó el …» after its end, '' while it runs.
-const spanLabel = (h, key) => (activeOn(h, key) ? '' : key < h.from ? `Empieza el ${short(h.from)}` : `Terminó el ${short(h.to)}`);
 
 export function openDay(key) {
   const d = parseYmd(key);

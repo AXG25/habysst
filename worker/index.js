@@ -1,6 +1,7 @@
 // HabyssT push server (Cloudflare Worker + D1).
 // The app sends each phone's reminders here; a cron every minute sends the ones that are due.
-// Stored per phone: its push address, time zone, and each reminder's time, weekdays and habit name.
+// Stored per phone: its push address, time zone, and each reminder's time, weekdays, habit name, message and
+// (for a habit with dates) its start and end day; while a focus timer runs, the minute it ends.
 
 const MAX_ITEMS = 100;
 // shortcut: the free plan caps work per run, so at most BATCH phones get a push each minute and the rest
@@ -40,7 +41,7 @@ export function localDay(ms, tz) {
   if (!dayFmts.has(tz)) dayFmts.set(tz, new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }));
   return dayFmts.get(tz).format(new Date(ms));
 }
-const realDay = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && new Date(`${k}T00:00:00Z`).toISOString().startsWith(k);
+const realDay = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && !isNaN(Date.parse(`${k}T00:00:00Z`)) && new Date(`${k}T00:00:00Z`).toISOString().startsWith(k);
 
 // Habits with a reminder in the minutes after `from` up to and including `to` (at most WINDOW back),
 // one per habit: { id, n: name, m: its own message or '', a: its button ('done', 'plus' or '') }.

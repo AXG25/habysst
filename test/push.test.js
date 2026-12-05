@@ -88,4 +88,6 @@ test('a reminder with dates is sent only inside them, in the phone time zone', (
   assert.deepEqual(['from', 'to'].map(k => parseSync({ sub, tz, items: [{ ...it, from: '2026-11-24', to: '2026-12-24' }] }).items[0][k]), ['2026-11-24', '2026-12-24']);
   const bad = parseSync({ sub, tz, items: [{ ...it, from: '2026-12-24', to: '2026-11-24' }] }).items[0];
   assert.equal('from' in bad, false); // kept as an every-week reminder, without the broken dates
+  const month13 = parseSync({ sub, tz, items: [{ ...it, from: '2026-13-40', to: '2026-12-24' }] });
+  assert.equal(month13 && 'from' in month13.items[0], false); // an impossible date is dropped, not a failed sync
 });

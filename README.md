@@ -42,7 +42,7 @@ Cada módulo exporta un objeto `actions` con lo que hacen sus botones.
 
 ## Avisos (recordatorios)
 
-Cada hábito puede tener hasta 6 recordatorios, cada uno con su hora y sus días. Los avisos los envía un servidor gratuito en Cloudflare (`worker/`). El servidor solo guarda la dirección de avisos del teléfono, su zona horaria y la hora, los días y el nombre de cada recordatorio.
+Cada hábito puede tener hasta 6 recordatorios, cada uno con su hora y sus días. Los avisos los envía un servidor gratuito en Cloudflare (`worker/`). El servidor solo guarda la dirección de avisos del teléfono, su zona horaria y, de cada recordatorio, la hora, los días, el nombre, el mensaje y, si el hábito tiene fechas, su inicio y su fin. Mientras hay un temporizador de enfoque en marcha, también la hora a la que termina.
 
 En iPhone solo llegan con la app instalada en la pantalla de inicio (iOS 16.4 o posterior). En Android llegan aunque la app esté cerrada.
 

@@ -196,8 +196,7 @@ export function constancy(items, now) {
   let streak = 0, met = 0, total = 0;
   for (const { freq, done: all, from, to } of items) {
     // A scheduled habit counts only inside its dates, and an ended one as of the day after its end.
-    const span = { from, to }, done = new Set([...all].filter(k => activeOn(span, k))), end = asOf(span, now);
-    const ps = periods(freq, done, end), cov = covered(ps, done, end);
+    const span = { freq, from, to }, done = new Set([...all].filter(k => activeOn(span, k))), { ps, cov } = measure(span, all, now);
     let n = 0;
     for (let d = cov.has(ymd(today)) ? today : addDays(today, -1); cov.has(ymd(d)); d = addDays(d, -1)) n++;
     streak = Math.max(streak, n);
@@ -211,3 +210,12 @@ export function constancy(items, now) {
 export const activeOn = (h, key) => (!h.from || key >= h.from) && (!h.to || key <= h.to);
 // An ended habit is measured as of the day after its end, so finishing never breaks its streak.
 export const asOf = (h, now) => (h.to && ymd(now) > h.to ? addDays(parseYmd(h.to), 1) : now);
+
+// A habit's periods and streak lines, only inside its dates (none: as before).
+export function measure(h, all, now) {
+  const done = h.from ? new Set([...all].filter(k => activeOn(h, k))) : all, end = asOf(h, now);
+  // A weekly habit's first week can start before its first day: if that partial week fell short, it is not a miss.
+  const ps = periods(h.freq, done, end).filter(p => !(h.from && !p.ok && ymd(p.start) < h.from));
+  const cov = covered(ps, done, end);
+  return { ps, cov: h.from ? new Set([...cov].filter(k => activeOn(h, k))) : cov };
+}

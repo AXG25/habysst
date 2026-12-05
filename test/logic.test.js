@@ -326,3 +326,18 @@ test('scheduled habits: the poster rate and the weekly review only count days in
   // An ended habit has nothing due in a later week.
   assert.deepEqual(weekStats(DAILY, challenge, parseYmd('2026-11-30'), d(11, 5), { from: '2026-11-01', to: '2026-11-14' }), { done: 0, due: 0 });
 });
+
+test('scheduled habits: a weekly challenge is measured only inside its dates', async () => {
+  const { measure, ymd } = await import('../logic.js');
+  const W3 = { type: 'weekly', times: 3 };
+  // Starts Saturday 7 Nov: that first, partial week can't reach 3 and must not count as a miss.
+  const h = { freq: W3, from: '2026-11-07', to: '2026-11-18' };
+  const done = set('2026-11-07', '2026-11-08', '2026-11-09', '2026-11-11', '2026-11-13', '2026-11-16', '2026-11-17', '2026-11-18');
+  const { ps, cov } = measure(h, done, d(11, 5));
+  assert.equal(ps.filter(p => !p.ok).length, 0);
+  // Streak lines stay inside the dates even though weeks run Monday to Sunday.
+  assert.deepEqual([...cov].sort().slice(0, 1).concat([...cov].sort().slice(-1)), ['2026-11-07', '2026-11-18']);
+  // Without dates nothing changes.
+  assert.equal(measure({ freq: DAILY }, set('2026-11-01'), d(10, 2)).ps.length, 1);
+  assert.equal(ymd(d(10, 2)) > '2026-11-01', true);
+});

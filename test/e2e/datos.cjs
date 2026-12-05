@@ -198,10 +198,20 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   await p6.click('[data-act=prev]'); await p6.waitForTimeout(400);
   check('but it is in its own year', (await chips()).includes('Reto viejo'));
   check('its year legend counts only days inside its dates', /1 día/.test(await p6.textContent('.legend li:has-text("Reto viejo") b')));
+  await p6.click('.chip:has-text("Reto viejo")'); await p6.waitForTimeout(300);
+  await p6.click('[data-act=next]'); await p6.waitForTimeout(300); await p6.click('[data-act=prev]'); await p6.waitForTimeout(300);
+  check('the Año filter survives browsing to a year without that habit', (await p6.getAttribute('.chip:has-text("Reto viejo")', 'aria-pressed')) === 'true');
   await p6.click('.yr[data-m="2"]'); await p6.waitForTimeout(400);
   const dots = await p6.$$eval('.minical', cs => cs.filter(c => c.querySelector('h2').textContent.trim() === 'Reto viejo').map(c => c.querySelectorAll('.mday .dot').length));
   check('only days inside its dates get a dot', dots.length === 1 && dots[0] === 1 || (console.log('dots', dots, await p6.$eval('.hero h1', h => h.textContent)), false));
 
+  await p6.click('[data-tab=habitos]'); await p6.waitForTimeout(300);
+  check('Ajustes says when a scheduled habit ended', /Terminó el/.test(await p6.textContent('.manage li:has-text("Reto programado")')));
+  await p6.evaluate(() => { const s = JSON.parse(localStorage.getItem('habysst')); s.habits.forEach(h => { h.from = '2099-01-01'; h.to = '2099-01-31'; }); localStorage.setItem('habysst', JSON.stringify(s)); });
+  await p6.reload(); await p6.waitForTimeout(300);
+  check('Hoy says so when no habit is on today', /Ningún hábito toca hoy/.test(await p6.textContent('#fold-habits')));
+  await p6.evaluate(() => { const s = JSON.parse(localStorage.getItem('habysst')); s.habits.forEach(h => { delete h.from; delete h.to; }); localStorage.setItem('habysst', JSON.stringify(s)); });
+  await p6.reload(); await p6.waitForTimeout(300);
   // Lists can be reused: «Desmarcar todas» turns every done item back into a pending one.
   await p6.click('[data-tab=metas]'); await p6.waitForTimeout(300);
   await p6.click('[data-act=metas-mode][data-m=listas]'); await p6.waitForTimeout(300);

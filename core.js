@@ -1,6 +1,6 @@
-import { ymd, addDays, parseYmd, runs, periods, streaks, bestIn, covered, weekdayIdx, activeOn, asOf } from './logic.js';
+import { ymd, addDays, parseYmd, runs, streaks, bestIn, weekdayIdx, activeOn, measure } from './logic.js';
 import { load } from './store.js';
-import { WD, esc, plural } from './ui.js';
+import { WD, esc, plural, short } from './ui.js';
 
 export let state = load();
 
@@ -16,8 +16,8 @@ export let cache = new Map();
 export function info(h) {
   if (!cache.has(h.id)) {
     // Only days inside a scheduled habit's dates count; an ended one is measured as of the day after its end.
-    const now = asOf(h, new Date()), done = countedOf(h), ps = periods(h.freq, done, now);
-    cache.set(h.id, { ps, cov: covered(ps, done, now), ...streaks(ps) });
+    const { ps, cov } = measure(h, setOf(h), new Date());
+    cache.set(h.id, { ps, cov, ...streaks(ps) });
   }
   return cache.get(h.id);
 }
@@ -46,6 +46,9 @@ export const goalText = (h, key) => {
   const v = progressOf(h, key), g = h.goal;
   return g.kind === 'time' ? `${v}/${g.n} min` : `${v}/${g.n}${g.unit ? ` ${g.unit}` : ''}`;
 };
+
+// A habit's line in lists: its frequency (and end date while it runs), or when it starts or ended.
+export const habitLabel = (h, key) => (activeOn(h, key) ? `${freqLabel(h.freq)}${h.to ? ` · hasta el ${short(h.to)}` : ''}` : key < h.from ? `Empieza el ${short(h.from)}` : `Terminó el ${short(h.to)}`);
 
 export const dueOn = (h, d) => h.freq.type !== 'days' || h.freq.days.includes(weekdayIdx(d));
 
