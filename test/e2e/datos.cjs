@@ -223,6 +223,27 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   const items = await p6.evaluate(() => JSON.parse(localStorage.getItem('habysst')).lists[0].items);
   check('«Desmarcar todas» leaves the whole list pending, nothing deleted', before > 0 && items.every(i => !i.done && !i.doneAt) && items.length > 0);
 
+  // Categories: free names, Hoy groups by them in their order; Ajustes reorders, renames and deletes them.
+  const newHabit = async (name, cat) => {
+    await p6.click('[data-tab=hoy]'); await p6.waitForTimeout(200);
+    await p6.click('[data-act=new]'); await p6.waitForTimeout(300);
+    await p6.fill('#editor input[name=label]', name); await p6.fill('#editor input[name=cat]', cat);
+    await p6.click('#editor .btn:not(.ghost)'); await p6.waitForTimeout(400);
+  };
+  await newHabit('Estirar', 'Salud'); await newHabit('Tender la cama', 'Mañana');
+  const heads = () => p6.$$eval('#fold-habits .cat-h', n => n.map(x => x.textContent.trim()));
+  check('Hoy groups habits under their categories, in order', JSON.stringify(await heads()) === '["Salud","Mañana"]');
+  check('a habit sits under its own category', await p6.evaluate(() => document.querySelector('#fold-habits .cat-h + .habits')?.textContent.includes('Estirar')));
+  await p6.click('[data-tab=habitos]'); await p6.waitForTimeout(300);
+  await p6.focus('.cats .sortable:nth-child(2) .grip'); await p6.keyboard.press('ArrowUp'); await p6.waitForTimeout(300);
+  await p6.fill('.cats .sortable:has(input[value="Salud"]) .catname', 'Cuerpo'); await p6.keyboard.press('Enter'); await p6.waitForTimeout(300);
+  await p6.click('[data-tab=hoy]'); await p6.waitForTimeout(300);
+  check('categories follow the order and names set in Ajustes', JSON.stringify(await heads()) === '["Mañana","Cuerpo"]');
+  await p6.click('[data-tab=habitos]'); await p6.waitForTimeout(300);
+  await p6.click('.cats .sortable:has(input[value="Cuerpo"]) [data-act=cat-del]'); await p6.waitForTimeout(300);
+  await p6.click('[data-tab=hoy]'); await p6.waitForTimeout(300);
+  check('deleting a category keeps its habits', JSON.stringify(await heads()) === '["Mañana"]' && (await onHoy()).includes('Estirar'));
+
   check('no script errors', errors.length === 0 || (console.log(errors), false));
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

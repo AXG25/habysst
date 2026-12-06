@@ -96,12 +96,14 @@ export function cleanGoal(g, habitIds) {
   };
 }
 
-const fresh = () => ({ version: 1, habits: [], done: {}, progress: {}, goals: [], journal: {}, prompts: [...DEFAULT_PROMPTS], reviewPrompts: {}, reviews: {}, compass: { values: [], vision: '' }, lists: [], metrics: [], values: {}, focus: [], timer: null, demo: null, lastBackup: null });
+const fresh = () => ({ version: 1, habits: [], done: {}, progress: {}, goals: [], journal: {}, prompts: [...DEFAULT_PROMPTS], reviewPrompts: {}, reviews: {}, cats: [], compass: { values: [], vision: '' }, lists: [], metrics: [], values: {}, focus: [], timer: null, demo: null, lastBackup: null });
 
 // Trust boundary: stored data and imported files both pass through here.
 export function fromJSON(obj) {
   if (!obj || obj.version !== 1 || !Array.isArray(obj.habits) || typeof obj.done !== 'object' || !obj.done)
     throw new Error('Este archivo no es un respaldo de HabyssT.');
+  // Categories: ordered, unique, short names. A habit keeps its category only if it is in this list.
+  const cats = [...new Set((Array.isArray(obj.cats) ? obj.cats : []).filter(c => typeof c === 'string').map(c => c.trim().slice(0, 30)).filter(Boolean))].slice(0, 20);
   const habits = obj.habits
     .filter(h => h && isId(h.id) && typeof h.name === 'string')
     .map(h => ({
@@ -114,6 +116,7 @@ export function fromJSON(obj) {
       goal: cleanGoalOf(h.goal),
       // Both dates or neither, start not after end; anything else imports as «Siempre».
       ...(realDay(h.from) && realDay(h.to) && h.from <= h.to && { from: h.from, to: h.to }),
+      ...(typeof h.cat === 'string' && cats.includes(h.cat) && { cat: h.cat }),
     }));
   const done = {};
   for (const h of habits) {
@@ -182,7 +185,7 @@ export function fromJSON(obj) {
   const demo = dm && typeof dm === 'object'
     ? { done: byId(dm.done), journal: dates(dm.journal), values: byId(dm.values), focus: (Array.isArray(dm.focus) ? dm.focus : []).filter(iso) }
     : null;
-  return { version: 1, habits, done, progress, goals, journal, prompts, reviewPrompts, reviews, compass, lists, metrics, values, focus, timer, demo, lastBackup: typeof obj.lastBackup === 'string' ? obj.lastBackup : null };
+  return { version: 1, habits, done, progress, goals, journal, prompts, reviewPrompts, reviews, cats, compass, lists, metrics, values, focus, timer, demo, lastBackup: typeof obj.lastBackup === 'string' ? obj.lastBackup : null };
 }
 
 export const toJSON = s => ({
@@ -193,6 +196,7 @@ export const toJSON = s => ({
   prompts: s.prompts,
   reviewPrompts: s.reviewPrompts,
   reviews: s.reviews,
+  cats: s.cats,
   compass: s.compass,
   lists: s.lists,
   metrics: s.metrics,

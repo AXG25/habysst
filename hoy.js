@@ -39,7 +39,7 @@ document.addEventListener('keydown', e => {
   const li = g.closest('.sortable'), id = li.dataset.k;
   if (sortMove(li, [...li.parentElement.children].indexOf(li) + (e.key === 'ArrowUp' ? -1 : 1))) {
     render();
-    document.querySelector(`.sortable[data-k="${id}"] .grip`)?.focus();
+    document.querySelector(`.sortable[data-k="${CSS.escape(id)}"] .grip`)?.focus(); // keys can be category names
   }
 });
 
@@ -139,7 +139,7 @@ export function viewHoy() {
   // Every habit is before its start or after its end: say so instead of «0 de 0 hechos».
   if (!live.length) return top + backupNote(now) + fold('habits', 'Hábitos', '', secActions('habits'), '<p class="muted">Ningún hábito toca hoy.</p>') + checkIn(key) + metricsSec + bottom;
   return top + backupNote(now) + fold('habits', 'Hábitos', `${doneToday} de ${due.length} hechos`, secActions('habits'), `
-    <ul class="habits">${due.map(item).join('')}</ul>
+    ${grouped(due, item)}
     ${rest.length ? `<h3 class="sub-sm">Hoy no toca</h3><ul class="habits rest">${rest.map(item).join('')}</ul>` : ''}`) + `
   ${checkIn(key)}
   ${metricsSec}
@@ -155,6 +155,16 @@ export function toggle(hid, key) {
   save(state);
 }
 
+
+// Habits without a category first, then each category in its order under its name. Filtering keeps pending before done.
+const grouped = (list, item) => {
+  const free = list.filter(h => !h.cat), parts = free.length ? [`<ul class="habits">${free.map(item).join('')}</ul>`] : [];
+  for (const c of state.cats) {
+    const hs = list.filter(h => h.cat === c);
+    if (hs.length) parts.push(`<h3 class="sub-sm cat-h">${esc(c)}</h3><ul class="habits">${hs.map(item).join('')}</ul>`);
+  }
+  return parts.join('');
+};
 
 export function openDay(key) {
   const d = parseYmd(key);
@@ -187,6 +197,8 @@ export function openEditor(h) {
   $sheet.innerHTML = `<form id="editor">
     <h2${h ? ' tabindex="-1" autofocus' : ''}>${h ? 'Editar hábito' : 'Nuevo hábito'}</h2>
     <label class="field">Nombre<input name="label" required maxlength="60" value="${h ? esc(h.name) : ''}" placeholder="Leer 20 minutos" autocomplete="off"></label>
+    <label class="field">Categoría (opcional)<input name="cat" list="catlist" maxlength="30" value="${esc(h?.cat ?? '')}" placeholder="Mañana, Salud…" autocomplete="off"></label>
+    <datalist id="catlist">${state.cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
     <fieldset class="freq"><legend>Frecuencia</legend>
       <div class="opts">${radio('ftype', 'daily', 'Diario', fq.type === 'daily')}${radio('ftype', 'days', 'Días concretos', fq.type === 'days')}${radio('ftype', 'weekly', 'Veces por semana', fq.type === 'weekly')}</div>
       <div class="when-days weekdays" role="group" aria-label="Días">${WD.map((d, i) => `<label><input type="checkbox" name="days" value="${i}"${days.includes(i) ? ' checked' : ''}><span>${d}</span></label>`).join('')}</div>
@@ -240,8 +252,11 @@ export function openEditor(h) {
     const dated = f.get('span') === 'dates', from = f.get('from'), to = f.get('to');
     if (dated && (!from || !to)) return alert('Pon la fecha de inicio y la de fin.');
     if (dated && to < from) return alert('La fecha de fin no puede ser antes del inicio.');
-    const span = dated ? { from, to } : {};
-    if (h) { Object.assign(h, { name, tone: +f.get('tone'), freq, reminders, goal }); delete h.from; delete h.to; Object.assign(h, span); refitProgress(h); }
+    // A new category name joins the list at the end; the list's order is the order of the groups in Hoy.
+    const cat = (f.get('cat') ?? '').trim().slice(0, 30);
+    if (cat && !state.cats.includes(cat)) { if (state.cats.length >= 20) return alert('Puedes tener hasta 20 categorías.'); state.cats.push(cat); }
+    const span = { ...(dated && { from, to }), ...(cat && { cat }) };
+    if (h) { Object.assign(h, { name, tone: +f.get('tone'), freq, reminders, goal }); delete h.from; delete h.to; delete h.cat; Object.assign(h, span); refitProgress(h); }
     else {
       const id = crypto.randomUUID();
       state.habits.push({ id, name, tone: +f.get('tone'), freq, reminders, goal, ...span, createdAt: new Date().toISOString() });

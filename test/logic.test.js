@@ -341,3 +341,12 @@ test('scheduled habits: a weekly challenge is measured only inside its dates', a
   assert.equal(measure({ freq: DAILY }, set('2026-11-01'), d(10, 2)).ps.length, 1);
   assert.equal(ymd(d(10, 2)) > '2026-11-01', true);
 });
+
+test('categories: an ordered list of names; a habit keeps its category only if it is in the list', () => {
+  const s = fromJSON({ version: 1, done: {}, cats: [' Mañana ', 'Salud', 'Salud', '', 7, 'x'.repeat(40)], habits: [
+    { id: 'a', name: 'Cama', cat: 'Mañana' }, { id: 'b', name: 'Pills', cat: 'Salud' }, { id: 'c', name: 'Leer', cat: 'Inexistente' }, { id: 'd', name: 'Agua' }] });
+  assert.deepEqual(s.cats, ['Mañana', 'Salud', 'x'.repeat(30)]);
+  assert.deepEqual(s.habits.map(h => h.cat), ['Mañana', 'Salud', undefined, undefined]);
+  assert.deepEqual(fromJSON({ version: 1, done: {}, habits: [] }).cats, []); // older backups
+  assert.deepEqual(toJSON(s).cats, ['Mañana', 'Salud', 'x'.repeat(30)]); // and they go in the backup
+});

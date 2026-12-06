@@ -6,9 +6,11 @@ import { $sheet, esc, header, plural, setUi, stamp, ui } from './ui.js';
 import { habitLabel, setState, state } from './core.js';
 import { themeReveal } from './motion.js';
 import { render } from './app.js';
+import { sorters } from './hoy.js';
 
 export function viewHabitos() {
   const last = state.lastBackup ? new Date(state.lastBackup).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : 'nunca';
+  sorters.cats = moveCat; // registered at draw time: hoy.js and this module import each other
   const theme = ui.theme ?? 'system';
   return header('Ajustes', 'Hábitos, métricas, tema y respaldo') + `
   <h2 class="sub">Hábitos</h2>
@@ -16,6 +18,12 @@ export function viewHabitos() {
     <i class="sw t${h.tone}"></i><span>${esc(h.name)}<small>${habitLabel(h, ymd(new Date()))}</small></span>
     <button class="link" data-act="edit" data-h="${h.id}">Editar</button></li>`).join('')}</ul>
   <button class="btn wide" data-act="new">Crear hábito</button>
+  ${state.cats.length ? `<h2 class="sub">Categorías</h2>
+  <p class="muted small">Arrastra para cambiar el orden en Hoy. Toca un nombre para cambiarlo.</p>
+  <ul class="habits sortlist cats" data-sort="cats">${state.cats.map(c => `<li class="sortable" data-k="${esc(c)}">
+    <button class="grip" aria-label="Mover ${esc(c)}. Flechas arriba y abajo para cambiar su lugar"></button>
+    <input class="catname" value="${esc(c)}" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Nombre de la categoría ${esc(c)}">
+    <button class="del" data-act="cat-del" data-k="${esc(c)}" aria-label="Borrar la categoría ${esc(c)}"></button></li>`).join('')}</ul>` : ''}
   <h2 class="sub">Métricas</h2>
   ${state.metrics.length ? `<ul class="manage">${state.metrics.map(m => `<li class="panel"><span>${esc(m.name)}<small>${m.unit ? esc(m.unit) : 'Sin unidad'}</small></span>
     <button class="link" data-act="metric-edit" data-m="${m.id}">Editar</button></li>`).join('')}</ul>` : ''}
@@ -159,7 +167,35 @@ addEventListener('storage', e => {
 });
 // Leaving the app (switching apps, locking the phone) writes any text still waiting to be saved.
 
+// Categories: reorder (grip or arrow keys), rename in place, delete (their habits stay, without a category).
+function moveCat(name, to) {
+  const from = state.cats.indexOf(name);
+  if (from < 0 || to < 0 || to >= state.cats.length || to === from) return false;
+  state.cats.splice(to, 0, ...state.cats.splice(from, 1));
+  save(state);
+  return true;
+}
+document.addEventListener('change', e => {
+  if (!e.target.matches?.('.catname')) return;
+  const old = e.target.closest('.sortable').dataset.k, name = e.target.value.trim().slice(0, 30);
+  if (!name || name === old) { e.target.value = old; return; }
+  if (state.cats.includes(name)) { e.target.value = old; return alert(`Ya tienes una categoría «${name}».`); }
+  state.cats[state.cats.indexOf(old)] = name;
+  for (const h of state.habits) if (h.cat === old) h.cat = name;
+  save(state);
+  render();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.catname')) { e.preventDefault(); e.target.blur(); } });
+
 export const actions = {
+  'cat-del': el => {
+    const c = el.dataset.k;
+    if (!confirm(`¿Borrar la categoría «${c}»? Sus hábitos se quedan, sin categoría.`)) return;
+    state.cats = state.cats.filter(x => x !== c);
+    for (const h of state.habits) if (h.cat === c) delete h.cat;
+    save(state);
+    return render();
+  },
   'tour': () => startTutorial(),
   'filler-clear': async () => {
     if (!confirm('¿Borrar el historial inicial? Tus hábitos, metas, métricas, listas y lo que hayas registrado tú se mantienen.')) return;

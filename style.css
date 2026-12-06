@@ -786,8 +786,8 @@ dialog form { padding-top: 16px; }
 /* List edit mode: grip, the item's text as a field, delete */
 .items li.editing { gap: 6px; padding: 4px 0; }
 .items li.editing:not(.sortable) { padding-left: 50px; }
-.itemtext { flex: 1; min-width: 0; font: inherit; padding: 10px 8px; border: 1.5px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); }
-.itemtext:focus { border-color: var(--ink); }
+.itemtext, .catname { flex: 1; min-width: 0; font: inherit; padding: 10px 8px; border: 1.5px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); }
+.itemtext:focus, .catname:focus { border-color: var(--ink); }
 .items li.added { animation: added 260ms var(--ease-out) both; }
 .del { position: relative; width: 44px; height: 44px; flex: none; color: var(--hanko); }
 .del::before, .del::after { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 2.5px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
@@ -907,3 +907,8 @@ button.motto { padding: 4px 0; text-decoration: underline dotted 1px; text-under
 /* Editor › Duración: the dates only with «Entre fechas» (id beats .nums.two) */
 #editor .when-dates { display: none; margin-top: 10px; }
 #editor:has(input[name="span"][value="dates"]:checked) .when-dates { display: grid; }
+/* iPhone Safari keeps date fields at their content width, which pushed «Fin» off the sheet: let them shrink */
+#editor .when-dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
+#editor .when-dates .field { min-width: 0; }
+#editor .when-dates input { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; box-sizing: border-box; text-align: left; }
+#editor .when-dates input::-webkit-date-and-time-value { text-align: left; }
