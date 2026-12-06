@@ -786,7 +786,7 @@ dialog form { padding-top: 16px; }
 /* List edit mode: grip, the item's text as a field, delete */
 .items li.editing { gap: 6px; padding: 4px 0; }
 .items li.editing:not(.sortable) { padding-left: 50px; }
-.itemtext, .catname { flex: 1; min-width: 0; font: inherit; padding: 10px 8px; border: 1.5px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); }
+.itemtext, .catname { flex: 1 1 0; width: 0; /* Safari keeps a text field's own width in a flex row unless it starts from 0 */ min-width: 0; font: inherit; padding: 10px 8px; border: 1.5px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); }
 .itemtext:focus, .catname:focus { border-color: var(--ink); }
 .items li.added { animation: added 260ms var(--ease-out) both; }
 .del { position: relative; width: 44px; height: 44px; flex: none; color: var(--hanko); }

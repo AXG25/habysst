@@ -18,8 +18,10 @@ export function viewHabitos() {
     <i class="sw t${h.tone}"></i><span>${esc(h.name)}<small>${habitLabel(h, ymd(new Date()))}</small></span>
     <button class="link" data-act="edit" data-h="${h.id}">Editar</button></li>`).join('')}</ul>
   <button class="btn wide" data-act="new">Crear hábito</button>
-  ${state.cats.length ? `<h2 class="sub">Categorías</h2>
-  <p class="muted small">Arrastra para cambiar el orden en Hoy. Toca un nombre para cambiarlo.</p>
+  <h2 class="sub">Categorías</h2>
+  <p class="muted small">Filtran tus hábitos en Hoy. Arrastra para cambiar su orden; toca un nombre para cambiarlo.</p>
+  <form id="addcat" class="additem"><input maxlength="30" placeholder="Nueva categoría" autocomplete="off" enterkeyhint="done" aria-label="Nueva categoría"><button class="btn">Añadir</button></form>
+  ${state.cats.length ? `
   <ul class="habits sortlist cats" data-sort="cats">${state.cats.map(c => `<li class="sortable" data-k="${esc(c)}">
     <button class="grip" aria-label="Mover ${esc(c)}. Flechas arriba y abajo para cambiar su lugar"></button>
     <input class="catname" value="${esc(c)}" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Nombre de la categoría ${esc(c)}">
@@ -184,6 +186,18 @@ document.addEventListener('change', e => {
   for (const h of state.habits) if (h.cat === old) h.cat = name;
   save(state);
   render();
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'addcat') return;
+  e.preventDefault();
+  const input = e.target.querySelector('input'), name = input.value.trim().slice(0, 30);
+  if (!name) return;
+  if (state.cats.includes(name)) return alert(`Ya tienes una categoría «${name}».`);
+  if (state.cats.length >= 20) return alert('Puedes tener hasta 20 categorías.');
+  state.cats.push(name);
+  save(state);
+  render();
+  document.querySelector('#addcat input')?.focus();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.catname')) { e.preventDefault(); e.target.blur(); } });
 

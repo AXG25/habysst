@@ -223,7 +223,7 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   const items = await p6.evaluate(() => JSON.parse(localStorage.getItem('habysst')).lists[0].items);
   check('«Desmarcar todas» leaves the whole list pending, nothing deleted', before > 0 && items.every(i => !i.done && !i.doneAt) && items.length > 0);
 
-  // Categories: free names, Hoy groups by them in their order; Ajustes reorders, renames and deletes them.
+  // Categories: chips over Hoy's habits. «Todos» shows everything; picking categories shows only theirs.
   const newHabit = async (name, cat) => {
     await p6.click('[data-tab=hoy]'); await p6.waitForTimeout(200);
     await p6.click('[data-act=new]'); await p6.waitForTimeout(300);
@@ -231,18 +231,27 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
     await p6.click('#editor .btn:not(.ghost)'); await p6.waitForTimeout(400);
   };
   await newHabit('Estirar', 'Salud'); await newHabit('Tender la cama', 'Mañana');
-  const heads = () => p6.$$eval('#fold-habits .cat-h', n => n.map(x => x.textContent.trim()));
-  check('Hoy groups habits under their categories, in order', JSON.stringify(await heads()) === '["Salud","Mañana"]');
-  check('a habit sits under its own category', await p6.evaluate(() => document.querySelector('#fold-habits .cat-h + .habits')?.textContent.includes('Estirar')));
+  const chipsHoy = () => p6.$$eval('#fold-habits .catchips .chip', n => n.map(x => x.textContent.trim()));
+  const pressed = () => p6.$$eval('#fold-habits .catchips .chip[aria-pressed=true]', n => n.map(x => x.textContent.trim()));
+  check('Hoy shows «Todos» and each category, «Todos» chosen', JSON.stringify(await chipsHoy()) === '["Todos","Salud","Mañana"]' && JSON.stringify(await pressed()) === '["Todos"]');
+  const all = (await onHoy()).length;
+  await p6.click('#fold-habits .catchips .chip:has-text("Salud")'); await p6.waitForTimeout(300);
+  check('picking a category shows only its habits', JSON.stringify(await onHoy()) === '["Estirar"]');
+  await p6.click('#fold-habits .catchips .chip:has-text("Mañana")'); await p6.waitForTimeout(300);
+  check('picking another adds its habits', (await onHoy()).length === 2 && JSON.stringify(await pressed()) === '["Salud","Mañana"]');
+  await p6.click('#fold-habits .catchips .chip:has-text("Todos")'); await p6.waitForTimeout(300);
+  check('«Todos» shows everything again', (await onHoy()).length === all);
   await p6.click('[data-tab=habitos]'); await p6.waitForTimeout(300);
+  await p6.fill('#addcat input', 'Noche'); await p6.click('#addcat .btn'); await p6.waitForTimeout(300);
   await p6.focus('.cats .sortable:nth-child(2) .grip'); await p6.keyboard.press('ArrowUp'); await p6.waitForTimeout(300);
   await p6.fill('.cats .sortable:has(input[value="Salud"]) .catname', 'Cuerpo'); await p6.keyboard.press('Enter'); await p6.waitForTimeout(300);
+  await p6.click('.cats .sortable:has(input[value="Noche"]) [data-act=cat-del]'); await p6.waitForTimeout(300);
   await p6.click('[data-tab=hoy]'); await p6.waitForTimeout(300);
-  check('categories follow the order and names set in Ajustes', JSON.stringify(await heads()) === '["Mañana","Cuerpo"]');
+  check('Ajustes adds, orders, renames and deletes categories', JSON.stringify(await chipsHoy()) === '["Todos","Mañana","Cuerpo"]');
   await p6.click('[data-tab=habitos]'); await p6.waitForTimeout(300);
   await p6.click('.cats .sortable:has(input[value="Cuerpo"]) [data-act=cat-del]'); await p6.waitForTimeout(300);
   await p6.click('[data-tab=hoy]'); await p6.waitForTimeout(300);
-  check('deleting a category keeps its habits', JSON.stringify(await heads()) === '["Mañana"]' && (await onHoy()).includes('Estirar'));
+  check('deleting a category keeps its habits', JSON.stringify(await chipsHoy()) === '["Todos","Mañana"]' && (await onHoy()).includes('Estirar'));
 
   check('no script errors', errors.length === 0 || (console.log(errors), false));
   await browser.close(); server.close();

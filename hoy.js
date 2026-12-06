@@ -109,7 +109,12 @@ export function viewHoy() {
 
   const pendingFirst = list => [...list.filter(h => !setOf(h).has(key)), ...list.filter(h => setOf(h).has(key))];
   // A scheduled habit is on Hoy only between its dates.
-  const live = state.habits.filter(h => activeOn(h, key));
+  // Category chips: «Todos» (nothing picked) shows every habit; picked categories show only theirs. Saved per device.
+  const picked = (ui.hoyCats ?? []).filter(c => state.cats.includes(c));
+  const chips = state.cats.length ? `<div class="chips catchips" role="group" aria-label="Categorías">
+    <button class="chip" data-act="hoycat" data-c="" aria-pressed="${!picked.length}">Todos</button>
+    ${state.cats.map(c => `<button class="chip" data-act="hoycat" data-c="${esc(c)}" aria-pressed="${picked.includes(c)}">${esc(c)}</button>`).join('')}</div>` : '';
+  const live = state.habits.filter(h => activeOn(h, key) && (!picked.length || picked.includes(h.cat)));
   const due = pendingFirst(live.filter(h => dueOn(h, now)));
   const rest = pendingFirst(live.filter(h => !dueOn(h, now)));
   const doneToday = due.filter(h => setOf(h).has(key)).length;
@@ -137,9 +142,9 @@ export function viewHoy() {
     </div></li>`;
   };
   // Every habit is before its start or after its end: say so instead of «0 de 0 hechos».
-  if (!live.length) return top + backupNote(now) + fold('habits', 'Hábitos', '', secActions('habits'), '<p class="muted">Ningún hábito toca hoy.</p>') + checkIn(key) + metricsSec + bottom;
+  if (!live.length) return top + backupNote(now) + fold('habits', 'Hábitos', '', secActions('habits'), `${chips}<p class="muted">${picked.length ? 'Ningún hábito de esas categorías toca hoy.' : 'Ningún hábito toca hoy.'}</p>`) + checkIn(key) + metricsSec + bottom;
   return top + backupNote(now) + fold('habits', 'Hábitos', `${doneToday} de ${due.length} hechos`, secActions('habits'), `
-    ${grouped(due, item)}
+    ${chips}<ul class="habits">${due.map(item).join('')}</ul>
     ${rest.length ? `<h3 class="sub-sm">Hoy no toca</h3><ul class="habits rest">${rest.map(item).join('')}</ul>` : ''}`) + `
   ${checkIn(key)}
   ${metricsSec}
@@ -156,15 +161,6 @@ export function toggle(hid, key) {
 }
 
 
-// Habits without a category first, then each category in its order under its name. Filtering keeps pending before done.
-const grouped = (list, item) => {
-  const free = list.filter(h => !h.cat), parts = free.length ? [`<ul class="habits">${free.map(item).join('')}</ul>`] : [];
-  for (const c of state.cats) {
-    const hs = list.filter(h => h.cat === c);
-    if (hs.length) parts.push(`<h3 class="sub-sm cat-h">${esc(c)}</h3><ul class="habits">${hs.map(item).join('')}</ul>`);
-  }
-  return parts.join('');
-};
 
 export function openDay(key) {
   const d = parseYmd(key);
@@ -332,6 +328,11 @@ function mark(el, change) {
 }
 
 export const actions = {
+  'hoycat': el => {
+    const c = el.dataset.c, now = (ui.hoyCats ?? []).filter(x => state.cats.includes(x));
+    setUi({ hoyCats: !c ? [] : now.includes(c) ? now.filter(x => x !== c) : [...now, c] });
+    return render();
+  },
   'motto': () => {
     const [la, es, note] = mottoOf(new Date());
     $sheet.redraw = null;
