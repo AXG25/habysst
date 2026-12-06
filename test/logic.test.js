@@ -305,7 +305,7 @@ test('scheduled habits: dates are cleaned, activeOn and asOf follow them', async
   const { activeOn, asOf, ymd } = await import('../logic.js');
   const base = { version: 1, done: {}, habits: [{ id: 'h1', name: 'Reto', from: '2026-12-01', to: '2026-12-30' }] };
   assert.deepEqual(['from', 'to'].map(k => fromJSON(base).habits[0][k]), ['2026-12-01', '2026-12-30']);
-  for (const bad of [{ from: '2026-12-31', to: '2026-12-01' }, { from: '2026-13-40', to: '2026-12-30' }, { from: 5, to: 6 }, { from: '2026-12-01' }])
+  for (const bad of [{ from: '2026-12-31', to: '2026-12-01' }, { from: '2026-13-40', to: '2026-12-30' }, { from: 5, to: 6 }, { from: '2026-12-01', to: 'nunca' }, { to: '2026-12-30' }])
     assert.equal('from' in fromJSON({ ...base, habits: [{ id: 'h1', name: 'x', ...bad }] }).habits[0], false);
   const h = { from: '2026-12-01', to: '2026-12-30' };
   assert.deepEqual(['2026-11-30', '2026-12-01', '2026-12-30', '2026-12-31'].map(k => activeOn(h, k)), [false, true, true, false]);
@@ -349,4 +349,17 @@ test('categories: an ordered list of names; a habit keeps its category only if i
   assert.deepEqual(s.habits.map(h => h.cat), ['Mañana', 'Salud', undefined, undefined]);
   assert.deepEqual(fromJSON({ version: 1, done: {}, habits: [] }).cats, []); // older backups
   assert.deepEqual(toJSON(s).cats, ['Mañana', 'Salud', 'x'.repeat(30)]); // and they go in the backup
+});
+
+test('scheduled habits: a start date with no end («Desde una fecha»)', async () => {
+  const { activeOn, asOf, overlaps, ymd } = await import('../logic.js');
+  const h = fromJSON({ version: 1, done: {}, habits: [{ id: 'h1', name: 'Reto', from: '2026-12-10' }] }).habits[0];
+  assert.deepEqual([h.from, 'to' in h], ['2026-12-10', false]);
+  assert.deepEqual(['2026-12-09', '2026-12-10', '2099-01-01'].map(k => activeOn(h, k)), [false, true, true]);
+  assert.equal(ymd(asOf(h, new Date(2030, 0, 1, 15))), '2030-01-01'); // never ends
+  // One rule for «does this habit belong to this month / year / review period?»
+  assert.equal(overlaps(h, '2027-01-01', '2027-12-31'), true);
+  assert.equal(overlaps(h, '2026-11-01', '2026-11-30'), false);
+  assert.equal(overlaps({ from: '2026-03-01', to: '2026-03-31' }, '2026-04-01', '2026-04-30'), false);
+  assert.equal(overlaps({}, '1999-01-01', '1999-12-31'), true);
 });

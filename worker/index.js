@@ -55,7 +55,7 @@ export function due(items, tz, from, to) {
     const k = it.id || it.title;
     // A one-off (the focus timer's end): due once, in the first run at or after its minute, still within WINDOW.
     if (it.at) { if (!out.has(k) && it.at <= to && it.at > from && to - it.at < WINDOW * 6e4) out.set(k, { id: it.id || '', n: it.title, m: it.msg || '', a: '' }); continue; }
-    if (it.from && (today ??= localDay(to, tz)) && (today < it.from || today > it.to)) continue; // outside the habit's dates
+    if (it.from && (today ??= localDay(to, tz)) && (today < it.from || (it.to && today > it.to))) continue; // outside the habit's dates
     const [h, m] = it.t.split(':').map(Number);
     if (!out.has(k) && it.d.some(d => (now - (d * 1440 + h * 60 + m) + WEEK) % WEEK < span)) out.set(k, { id: it.id || '', n: it.title, m: it.msg || '', a: it.a ?? 'done' });
   }
@@ -129,7 +129,7 @@ export function parseSync(body) {
     }
     if (!TIME.test(it?.t) || !d.length) return null;
     const a = ['done', 'plus', ''].includes(it?.a) ? it.a : 'done';
-    items.push({ t: it.t, d, title, msg, id, a, ...(realDay(it.from) && realDay(it.to) && it.from <= it.to && { from: it.from, to: it.to }) });
+    items.push({ t: it.t, d, title, msg, id, a, ...(realDay(it.from) && (it.to === undefined ? { from: it.from } : realDay(it.to) && it.from <= it.to && { from: it.from, to: it.to })) });
   }
   return { endpoint: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth, tz: body.tz, items, test: body.test === true };
 }

@@ -193,16 +193,18 @@ export function openEditor(h) {
   $sheet.innerHTML = `<form id="editor">
     <h2${h ? ' tabindex="-1" autofocus' : ''}>${h ? 'Editar hábito' : 'Nuevo hábito'}</h2>
     <label class="field">Nombre<input name="label" required maxlength="60" value="${h ? esc(h.name) : ''}" placeholder="Leer 20 minutos" autocomplete="off"></label>
-    <label class="field">Categoría (opcional)<input name="cat" list="catlist" maxlength="30" value="${esc(h?.cat ?? '')}" placeholder="Mañana, Salud…" autocomplete="off"></label>
-    <datalist id="catlist">${state.cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <fieldset class="catf"><legend>Categoría</legend>
+      ${state.cats.length ? `<div class="chips wrap catpick">${[['', 'Ninguna'], ...state.cats.map(c => [c, c])].map(([v, l]) => `<label class="chip"><input type="radio" name="cat" value="${esc(v)}"${(h?.cat ?? '') === v ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>` : ''}
+      <label class="field">${state.cats.length ? 'O escribe una nueva' : 'Nueva categoría (opcional)'}<input name="newcat" maxlength="30" placeholder="Mañana, Salud…" autocomplete="off"></label>
+    </fieldset>
     <fieldset class="freq"><legend>Frecuencia</legend>
       <div class="opts">${radio('ftype', 'daily', 'Diario', fq.type === 'daily')}${radio('ftype', 'days', 'Días concretos', fq.type === 'days')}${radio('ftype', 'weekly', 'Veces por semana', fq.type === 'weekly')}</div>
       <div class="when-days weekdays" role="group" aria-label="Días">${WD.map((d, i) => `<label><input type="checkbox" name="days" value="${i}"${days.includes(i) ? ' checked' : ''}><span>${d}</span></label>`).join('')}</div>
       <label class="when-weekly field inline">Veces por semana<input type="number" name="times" min="1" max="6" value="${times}" inputmode="numeric"></label>
     </fieldset>
     <fieldset class="freq spanf"><legend>Duración</legend>
-      <div class="opts">${radio('span', 'always', 'Siempre', !h?.from)}${radio('span', 'dates', 'Entre fechas', !!h?.from)}</div>
-      <div class="when-dates nums two"><label class="field">Inicio<input type="date" name="from" value="${h?.from ?? ymd(new Date())}"></label><label class="field">Fin<input type="date" name="to" value="${h?.to ?? ymd(addDays(new Date(), 29))}"></label></div>
+      <div class="opts">${radio('span', 'always', 'Siempre', !h?.from)}${radio('span', 'from', 'Desde una fecha', !!h?.from && !h.to)}${radio('span', 'dates', 'Entre fechas', !!h?.to)}</div>
+      <div class="when-dates nums two"><label class="field">Inicio<input type="date" name="from" value="${h?.from ?? ymd(new Date())}"></label><label class="field fin">Fin<input type="date" name="to" value="${h?.to ?? ymd(addDays(new Date(), 29))}"></label></div>
     </fieldset>
     <fieldset class="freq goalf"><legend>Meta de cada día</legend>
       <div class="opts">${radio('gkind', '', 'Hecho o no hecho', !h?.goal)}${radio('gkind', 'count', 'Varias veces', h?.goal?.kind === 'count')}${radio('gkind', 'time', 'Por tiempo', h?.goal?.kind === 'time')}</div>
@@ -230,6 +232,8 @@ export function openEditor(h) {
     rems.lastElementChild.querySelector('input').focus();
     fit();
   };
+  // On a habit that already exists, a category badge is saved as soon as it is tapped.
+  if (h) form.querySelector('.catpick')?.addEventListener('change', e => { if (e.target.value) h.cat = e.target.value; else delete h.cat; save(state); render(); });
   rems.onclick = e => { if (e.target.closest('[data-rm]')) { e.target.closest('.rem').remove(); fit(); } };
   form.onsubmit = e => {
     e.preventDefault();
@@ -245,13 +249,14 @@ export function openEditor(h) {
     const gkind = f.get('gkind');
     const goal = cleanGoalOf({ kind: gkind, n: +f.get(gkind === 'time' ? 'gmins' : 'gcount'), unit: f.get('gunit') });
     if (gkind && !goal) return alert(gkind === 'time' ? 'Los minutos al día van de 1 a 600.' : 'Las veces al día van de 2 a 50.');
-    const dated = f.get('span') === 'dates', from = f.get('from'), to = f.get('to');
+    const spanKind = f.get('span'), dated = spanKind === 'dates', from = f.get('from'), to = f.get('to');
+    if (spanKind === 'from' && !from) return alert('Pon la fecha de inicio.');
     if (dated && (!from || !to)) return alert('Pon la fecha de inicio y la de fin.');
     if (dated && to < from) return alert('La fecha de fin no puede ser antes del inicio.');
-    // A new category name joins the list at the end; the list's order is the order of the groups in Hoy.
-    const cat = (f.get('cat') ?? '').trim().slice(0, 30);
+    // A typed name wins over the badges; a new one joins the list at the end (the order of the chips in Hoy).
+    const cat = (f.get('newcat') ?? '').trim().slice(0, 30) || (f.get('cat') ?? '');
     if (cat && !state.cats.includes(cat)) { if (state.cats.length >= 20) return alert('Puedes tener hasta 20 categorías.'); state.cats.push(cat); }
-    const span = { ...(dated && { from, to }), ...(cat && { cat }) };
+    const span = { ...(dated && { from, to }), ...(spanKind === 'from' && { from }), ...(cat && { cat }) };
     if (h) { Object.assign(h, { name, tone: +f.get('tone'), freq, reminders, goal }); delete h.from; delete h.to; delete h.cat; Object.assign(h, span); refitProgress(h); }
     else {
       const id = crypto.randomUUID();

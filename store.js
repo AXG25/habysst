@@ -114,8 +114,8 @@ export function fromJSON(obj) {
       freq: cleanFreq(h.freq),
       reminders: cleanReminders(h.reminders),
       goal: cleanGoalOf(h.goal),
-      // Both dates or neither, start not after end; anything else imports as «Siempre».
-      ...(realDay(h.from) && realDay(h.to) && h.from <= h.to && { from: h.from, to: h.to }),
+      // A start, and optionally an end not before it («Desde una fecha» has none); anything else imports as «Siempre».
+      ...(realDay(h.from) && (h.to === undefined ? { from: h.from } : realDay(h.to) && h.from <= h.to && { from: h.from, to: h.to })),
       ...(typeof h.cat === 'string' && cats.includes(h.cat) && { cat: h.cat }),
     }));
   const done = {};

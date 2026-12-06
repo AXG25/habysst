@@ -207,6 +207,8 @@ export function constancy(items, now) {
 }
 
 // Scheduled habits: optional `from`/`to` ('YYYY-MM-DD'). A day counts only inside them.
+// Does a habit belong to the span [a, b] (a month, a year, a review)? Always without dates; open-ended without an end.
+export const overlaps = (h, a, b) => !h.from || (h.from <= b && (!h.to || h.to >= a));
 export const activeOn = (h, key) => (!h.from || key >= h.from) && (!h.to || key <= h.to);
 // An ended habit is measured as of the day after its end, so finishing never breaks its streak.
 export const asOf = (h, now) => (h.to && ymd(now) > h.to ? addDays(parseYmd(h.to), 1) : now);

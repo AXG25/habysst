@@ -227,7 +227,7 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   const newHabit = async (name, cat) => {
     await p6.click('[data-tab=hoy]'); await p6.waitForTimeout(200);
     await p6.click('[data-act=new]'); await p6.waitForTimeout(300);
-    await p6.fill('#editor input[name=label]', name); await p6.fill('#editor input[name=cat]', cat);
+    await p6.fill('#editor input[name=label]', name); await p6.fill('#editor input[name=newcat]', cat);
     await p6.click('#editor .btn:not(.ghost)'); await p6.waitForTimeout(400);
   };
   await newHabit('Estirar', 'Salud'); await newHabit('Tender la cama', 'Mañana');
@@ -252,6 +252,23 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
   await p6.click('.cats .sortable:has(input[value="Cuerpo"]) [data-act=cat-del]'); await p6.waitForTimeout(300);
   await p6.click('[data-tab=hoy]'); await p6.waitForTimeout(300);
   check('deleting a category keeps its habits', JSON.stringify(await chipsHoy()) === '["Todos","Mañana"]' && (await onHoy()).includes('Estirar'));
+  // In the editor, categories are badges: tapping one on an existing habit saves it at once.
+  await p6.click('[data-act=editmode][data-k=habits]'); await p6.waitForTimeout(300);
+  await p6.click('.sortable:has-text("Estirar") [data-act=edit]'); await p6.waitForTimeout(300);
+  await p6.click('#editor .catpick label:has-text("Mañana")'); await p6.waitForTimeout(300);
+  await p6.click('#editor [data-act=close]'); await p6.waitForTimeout(300);
+  const catOf = n => p6.evaluate(n => JSON.parse(localStorage.getItem('habysst')).habits.find(h => h.name === n)?.cat ?? null, n);
+  check('picking a category badge saves it right away', (await catOf('Estirar')) === 'Mañana');
+  await p6.click('[data-act=editmode][data-k=habits]'); await p6.waitForTimeout(300);
+  // «Desde una fecha»: a start, no end.
+  await p6.click('[data-act=new]'); await p6.waitForTimeout(300);
+  await p6.fill('#editor input[name=label]', 'Sin fin');
+  await p6.check('#editor input[name=span][value=from]');
+  check('«Desde una fecha» asks only for the start', await p6.isVisible('#editor input[name=from]') && !(await p6.isVisible('#editor input[name=to]')));
+  await p6.fill('#editor input[name=from]', day(1));
+  await p6.click('#editor .btn:not(.ghost)'); await p6.waitForTimeout(400);
+  const sinFin = await p6.evaluate(() => JSON.parse(localStorage.getItem('habysst')).habits.find(h => h.name === 'Sin fin'));
+  check('a habit with a start and no end is saved without an end, and waits for its start', sinFin.from === day(1) && !('to' in sinFin) && !(await onHoy()).includes('Sin fin'));
 
   check('no script errors', errors.length === 0 || (console.log(errors), false));
   await browser.close(); server.close();

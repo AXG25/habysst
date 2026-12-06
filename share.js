@@ -1,6 +1,6 @@
 // The share poster: the year as a printed manga page, 1080×1920.
 // Literal colors only, so the image is the same whatever theme the app is in.
-import { addDays, constancy, monthRow, runs, ymd } from './logic.js';
+import { addDays, constancy, monthRow, overlaps, runs, ymd } from './logic.js';
 import { countedOf, info, setOf, state } from './core.js';
 import { mottoOf } from './mottos.js';
 import { $sheet, MONTHS, cap } from './ui.js';
@@ -53,7 +53,7 @@ export async function drawPoster(canvas, { names, year }) {
   await fonts();
   canvas.width = W; canvas.height = H;
   // Only habits whose dates touch the poster's year (as in Progreso › Año).
-  const ctx = canvas.getContext('2d'), now = new Date(), habits = state.habits.filter(h => !h.from || (h.from <= `${year}-12-31` && h.to >= `${year}-01-01`));
+  const ctx = canvas.getContext('2d'), now = new Date(), habits = state.habits.filter(h => overlaps(h, `${year}-01-01`, `${year}-12-31`));
   const c = constancy(habits.map(h => ({ freq: h.freq, done: setOf(h), from: h.from, to: h.to })), now);
   ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
   topBand(ctx, now);

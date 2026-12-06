@@ -1,4 +1,4 @@
-import { ymd, addDays, parseYmd, activeOn, weeksOfMonth, monthRow, sleepMins, mean, compareDays, bestIn } from './logic.js';
+import { ymd, addDays, parseYmd, activeOn, overlaps, weeksOfMonth, monthRow, sleepMins, mean, compareDays, bestIn } from './logic.js';
 import { MONTHS, WD, cap, dur, esc, fmt1, header, longDate, plural, reduceMotion, shareTool, short } from './ui.js';
 import { bars, countedOf, dueOn, entryOf, focusIn, focusOn, info, lastDays, legendItem, rate, setOf, setTab, state, unit, valOf } from './core.js';
 import { go } from './motion.js';
@@ -20,8 +20,6 @@ export const calSwitch = () => `<div class="seg" role="group" aria-label="Vista"
   <button data-act="cal" data-m="analisis" aria-pressed="${calMode === 'analisis'}">Análisis</button></div>`;
 
 
-// A scheduled habit belongs to the months and years its dates touch; the others always do.
-const overlaps = (h, a, b) => !h.from || (h.from <= b && h.to >= a);
 
 export function viewMes() {
   const y = cursor.getFullYear(), m = cursor.getMonth(), t = ymd(new Date());
